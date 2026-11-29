@@ -54,6 +54,69 @@ library(gt)
 
 # Set clean visualization theme
 theme_set(theme_minimal(base_size = 12))
+
+# Unified table formatter & vertical label mapper
+format_report_table <- function(df,
+                                title,
+                                subtitle = NULL,
+                                digits = 2,
+                                pct_cols = NULL,
+                                currency_cols = NULL,
+                                align_left = c("Retail Vertical", "Model", "Specification",
+                                               "Family", "Strategy", "Stationarity Conclusion",
+                                               "Empirical Interpretation", "Winner Designation")) {
+  df_clean <- df
+
+  # Create readable vertical labels if `vertical` column exists
+  if ("vertical" %in% names(df_clean)) {
+    df_clean <- df_clean |>
+      mutate(
+        `Retail Vertical` = case_when(
+          vertical == "health"       ~ "Health & Personal Care",
+          vertical == "clothing"     ~ "Clothing & Accessories",
+          vertical == "building"     ~ "Building & Garden Supplies",
+          vertical == "macro_retail" ~ "Macro Retail Total (Combined)",
+          TRUE                       ~ as.character(vertical)
+        )
+      ) |>
+      select(`Retail Vertical`, everything(), -vertical)
+  }
+
+  # Clean up `.model` header if present
+  if (".model" %in% names(df_clean)) {
+    df_clean <- df_clean |> rename(Model = .model)
+  }
+
+  # Build standardized gt table
+  num_cols <- names(df_clean)[vapply(df_clean, is.numeric, logical(1))]
+  standard_num_cols <- setdiff(num_cols, c(pct_cols, currency_cols))
+  left_cols <- intersect(align_left, names(df_clean))
+
+  tbl <- df_clean |>
+    gt() |>
+    tab_header(
+      title = md(paste0("**", title, "**")),
+      subtitle = subtitle
+    ) |>
+    fmt_number(columns = all_of(standard_num_cols), decimals = digits) |>
+    cols_align(align = "center", columns = everything()) |>
+    cols_align(align = "left", columns = all_of(left_cols)) |>
+    tab_options(
+      data_row.padding = px(4),
+      heading.title.font.size = "13pt",
+      heading.subtitle.font.size = "10pt",
+      table.font.size = "10pt"
+    )
+
+  if (!is.null(currency_cols)) {
+    tbl <- tbl |> fmt_currency(columns = all_of(currency_cols), decimals = 0, suffixing = TRUE)
+  }
+  if (!is.null(pct_cols)) {
+    tbl <- tbl |> fmt_percent(columns = all_of(pct_cols), decimals = 1)
+  }
+
+  return(tbl)
+}
 ```
 
 ------------------------------------------------------------------------
@@ -144,19 +207,19 @@ retail_tidy <- retail_wide |>
     values_to = "sales_nominal"
   ) |>
   mutate(
-    # Human-readable labels for facets/plots
     vertical_name = case_when(
       vertical == "health"       ~ "Health & Personal Care",
       vertical == "clothing"     ~ "Clothing & Accessories",
       vertical == "building"     ~ "Building & Garden Supplies",
       vertical == "macro_retail" ~ "Macro Retail Total (Combined)"
     ),
-    # CPI Deflated Real Sales (Constant 1982-84 Dollars)
-    sales_real = (sales_nominal / cpi) * 100,
-    # Natural Log Transform (for multiplicative variance stabilization)
+    sales_real        = (sales_nominal / cpi) * 100,
     log_sales_nominal = log(sales_nominal),
     log_sales_real    = log(sales_real)
   )
+
+retail_ts <- retail_tidy |>
+  as_tsibble(index = Month, key = vertical)
 
 # Convert to tsibble
 retail_ts <- retail_tidy |>
@@ -201,6 +264,7 @@ retail_ts |>
   filter(vertical == "health", Month >= yearmonth("2026 Jan")) |>
   select(Month, starts_with("td_"), days_in_month) |>
   knitr::kable(caption = "Trading-day regressors (first months of 2026)")
+
 ```
 
 ## Export Clean Dataset
@@ -218,63 +282,41 @@ write_csv(as_tibble(retail_ts), "data/retail_data_clean.csv")
 To satisfy the Module 4 Data Quality Assessment criteria, we generate a formal statistical profile evaluating completeness, distribution spreads, and time series strength features.
 
 ```{r data-quality-profile}
-# 1. Comprehensive Data Quality Profile
+# Summary Statistics & Data Integrity Profile
 quality_summary <- retail_ts |>
   as_tibble() |>
-  group_by(`Retail Vertical` = vertical_name) |>
+  group_by(vertical) |>
   summarise(
-    `Start Month`     = format(min(Month), "%Y %b"),
-    `End Month`       = format(max(Month), "%Y %b"),
-    `Total N`         = n(),
-    `Missing (NA)`    = sum(is.na(sales_nominal)),
-    `Mean ($M)`       = mean(sales_nominal),
-    `Median ($M)`     = median(sales_nominal),
-    `Std Dev ($M)`    = sd(sales_nominal),
-    `Min ($M)`        = min(sales_nominal),
-    `Max ($M)`        = max(sales_nominal),
-    `CV (SD/Mean)`    = sd(sales_nominal) / mean(sales_nominal)
+    `Start Month`  = format(min(Month), "%Y %b"),
+    `End Month`    = format(max(Month), "%Y %b"),
+    `Total N`      = n(),
+    `Missing (NA)` = sum(is.na(sales_nominal)),
+    `Mean ($M)`    = mean(sales_nominal),
+    `Median ($M)`  = median(sales_nominal),
+    `Std Dev ($M)` = sd(sales_nominal),
+    `Min ($M)`     = min(sales_nominal),
+    `Max ($M)`     = max(sales_nominal),
+    `CV (SD/Mean)` = sd(sales_nominal) / mean(sales_nominal),
+    .groups = "drop"
   )
 
-quality_summary |>
-  gt() |>
-  tab_header(
-    title = md("**U.S. Retail Sales: Data Quality & Descriptive Statistics Profile**"),
-    subtitle = "Monthly Retail Trade Survey (January 1992 – August 2026, NSA)"
-  ) |>
-  fmt_number(columns = c(`Mean ($M)`, `Median ($M)`, `Std Dev ($M)`, `Min ($M)`, `Max ($M)`), decimals = 1) |>
-  fmt_number(columns = `CV (SD/Mean)`, decimals = 3) |>
-  cols_align(align = "center", columns = -`Retail Vertical`) |>
-  tab_options(
-    data_row.padding = px(4),
-    heading.title.font.size = "13pt",
-    heading.subtitle.font.size = "10pt"
-  )
-
-# 2. Time Series Feature Diagnostics (STL Trend & Seasonality Strength)
+# Extract STL Trend & Seasonality Strengths
 stl_features_summary <- retail_ts |>
   features(sales_nominal, feat_stl) |>
-  mutate(
-    `Retail Vertical` = case_when(
-      vertical == "health"       ~ "Health & Personal Care",
-      vertical == "clothing"     ~ "Clothing & Accessories",
-      vertical == "building"     ~ "Building & Garden Supplies",
-      vertical == "macro_retail" ~ "Macro Retail Total (Combined)"
-    )
-  ) |>
-  select(`Retail Vertical`, `Trend Strength (F_T)` = trend_strength, `Seasonal Strength (F_S)` = seasonal_strength_year)
+  select(
+    vertical,
+    `Trend Strength (F_T)`    = trend_strength,
+    `Seasonal Strength (F_S)` = seasonal_strength_year
+  )
 
-stl_features_summary |>
-  gt() |>
-  tab_header(
-    title = md("**Time Series Decomposition Feature Strengths**"),
-    subtitle = "Quantifying relative magnitude of trend and 12-month annual seasonality (0 to 1 scale)"
-  ) |>
-  fmt_number(columns = c(`Trend Strength (F_T)`, `Seasonal Strength (F_S)`), decimals = 3) |>
-  cols_align(align = "center", columns = -`Retail Vertical`) |>
-  tab_options(
-    data_row.padding = px(4),
-    heading.title.font.size = "13pt",
-    heading.subtitle.font.size = "10pt"
+quality_profile_combined <- quality_summary |>
+  left_join(stl_features_summary, by = "vertical")
+
+quality_profile_combined |>
+  format_report_table(
+    title    = "U.S. Retail Sales: Data Quality & Time Series Feature Profile",
+    subtitle = "Monthly Retail Trade Survey (Jan 1992 – Aug 2026, NSA) | Summary Statistics & STL Feature Strengths",
+    digits   = 2
   )
 ```
 
@@ -288,31 +330,20 @@ $$\min_\lambda \frac{\sigma_\text{seasonal}}{\mu_\text{seasonal}}, \quad w_t = \
 # Estimate optimal lambda via Guerrero's method across all series
 lambda_estimates <- retail_ts |>
   features(sales_nominal, features = guerrero) |>
-  mutate(
-    `Retail Vertical` = case_when(
-      vertical == "health"       ~ "Health & Personal Care",
-      vertical == "clothing"     ~ "Clothing & Accessories",
-      vertical == "building"     ~ "Building & Garden Supplies",
-      vertical == "macro_retail" ~ "Macro Retail Total (Combined)"
-    ),
+  transmute(
+    vertical,
     `Guerrero Lambda` = lambda_guerrero,
     `Empirical Interpretation` = case_when(
       abs(lambda_guerrero) < 0.15 ~ "Optimal lambda ≈ 0: Logarithmic transform ln(Y_t) is ideal",
-      TRUE ~ "Weak power transform; log transform remains robust & interpretable")) |>
-  select(`Retail Vertical`, `Guerrero Lambda`, `Empirical Interpretation`)
+      TRUE ~ "Weak power transform; log transform remains robust & interpretable"
+    )
+  )
 
 lambda_estimates |>
-  gt() |>
-  tab_header(
-    title = md("**Guerrero's Method: Box-Cox Lambda Parameter Estimates**"),
-    subtitle = "Evaluating optimal variance-stabilizing power transformation across retail verticals"
-  ) |>
-  fmt_number(columns = `Guerrero Lambda`, decimals = 4) |>
-  cols_align(align = "center", columns = c(`Guerrero Lambda`)) |>
-  tab_options(
-    data_row.padding = px(4),
-    heading.title.font.size = "13pt",
-    heading.subtitle.font.size = "10pt"
+  format_report_table(
+    title = "Guerrero's Method: Box-Cox Lambda Parameter Estimates",
+    subtitle = "Evaluating optimal variance-stabilizing power transformation across retail verticals",
+    digits = 4
   )
 
 # Plot Box-Cox Transformed Series (stabilized variance)
@@ -453,36 +484,23 @@ stl_outliers <- retail_ts |>
     z_score  = (remainder - rem_mean) / rem_sd
   ) |>
   filter(abs(z_score) > 3) |>
-  mutate(
-    `Retail Vertical` = case_when(
-      vertical == "health"       ~ "Health & Personal Care",
-      vertical == "clothing"     ~ "Clothing & Accessories",
-      vertical == "building"     ~ "Building & Garden Supplies",
-      vertical == "macro_retail" ~ "Macro Retail Total (Combined)"
-    ),
+  ungroup() |>
+  transmute(
+    vertical,
     `Timestamp`       = format(Month, "%Y %b"),
     `Actual Sales`    = sales_nominal,
     `STL Remainder`   = remainder,
     `Shock Magnitude` = z_score
   ) |>
-  ungroup() |>
-  select(`Retail Vertical`, `Timestamp`, `Actual Sales`, `STL Remainder`, `Shock Magnitude`) |>
-  arrange(`Retail Vertical`, desc(abs(`Shock Magnitude`)))
+  arrange(vertical, desc(abs(`Shock Magnitude`)))
 
 stl_outliers |>
   head(10) |>
-  gt() |>
-  tab_header(
-    title = md("**Extreme Remainder Outliers (|z-score| > 3)**"),
-    subtitle = "Capturing historic structural shocks: COVID-19 pandemic disruptions (Spring 2020) and holiday surges"
-  ) |>
-  fmt_currency(columns = c(`Actual Sales`, `STL Remainder`), decimals = 0, suffixing = TRUE) |>
-  fmt_number(columns = `Shock Magnitude`, decimals = 2, force_sign = TRUE) |>
-  cols_align(align = "center", columns = c(`Timestamp`, `Shock Magnitude`)) |>
-  tab_options(
-    data_row.padding = px(3),
-    heading.title.font.size = "13pt",
-    heading.subtitle.font.size = "10pt"
+  format_report_table(
+    title = "Extreme Remainder Outliers (|z-score| > 3)",
+    subtitle = "Capturing historic structural shocks: COVID-19 pandemic disruptions (Spring 2020) and holiday surges",
+    digits = 2,
+    currency_cols = c("Actual Sales", "STL Remainder")
   )
 ```
 
@@ -601,13 +619,8 @@ kpss_tbl <- retail_d12 |> features(d12, unitroot_kpss)
 diff_summary <- ns_tbl |>
   inner_join(nd_tbl, by = "vertical") |>
   inner_join(kpss_tbl, by = "vertical") |>
-  mutate(
-    `Retail Vertical` = case_when(
-      vertical == "health"       ~ "Health & Personal Care",
-      vertical == "clothing"     ~ "Clothing & Accessories",
-      vertical == "building"     ~ "Building & Garden Supplies",
-      vertical == "macro_retail" ~ "Macro Retail Total (Combined)"
-    ),
+  transmute(
+    vertical,
     `Seasonal Diff (D)` = paste0("D = ", nsdiffs),
     `First Diff (d)`    = paste0("d = ", ndiffs),
     `KPSS Stat (p-val)` = paste0(round(kpss_stat, 3), " (p = ", round(kpss_pvalue, 3), ")"),
@@ -615,20 +628,12 @@ diff_summary <- ns_tbl |>
       kpss_pvalue < 0.05 & ndiffs >= 1 ~ "Requires d=1 after D=1 (Persistent upward trend)",
       TRUE                             ~ "Stationary after seasonal differencing (D=1, d=0)"
     )
-  ) |>
-  select(`Retail Vertical`, `Seasonal Diff (D)`, `First Diff (d)`, `KPSS Stat (p-val)`, `Stationarity Conclusion`)
+  )
 
 diff_summary |>
-  gt() |>
-  tab_header(
-    title = md("**Stationarity & Differencing Diagnostic Tests**"),
+  format_report_table(
+    title = "Stationarity & Differencing Diagnostic Tests",
     subtitle = "Unit root evaluation: nsdiffs, ndiffs, and KPSS tests across retail verticals"
-  ) |>
-  cols_align(align = "center", columns = c(`Seasonal Diff (D)`, `First Diff (d)`, `KPSS Stat (p-val)`)) |>
-  tab_options(
-    data_row.padding = px(4),
-    heading.title.font.size = "13pt",
-    heading.subtitle.font.size = "10pt"
   )
 
 # 3. Plot Seasonally Differenced Series (d12)
@@ -673,16 +678,10 @@ tibble(
   `KPSS p-value`                        = c(kpss_raw$kpss_pvalue, kpss_d12$kpss_pvalue, kpss_d1_d12$kpss_pvalue),
   `Stationarity Conclusion`             = c("Non-Stationary (p < 0.05)", "Non-Stationary (Trend persists)", "Stationary (Fail to reject H0, p >= 0.10)")
 ) |>
-  gt() |>
-  tab_header(
-    title = md("**Health & Personal Care: Sequential Stationarity Diagnostic Progression**"),
-    subtitle = "Evaluating KPSS unit-root test across differencing stages"
-  ) |>
-  cols_align(align = "center", columns = c(`Differencing Operator`, `KPSS Statistic`, `KPSS p-value`)) |>
-  tab_options(
-    data_row.padding = px(3),
-    heading.title.font.size = "13pt",
-    heading.subtitle.font.size = "10pt"
+  format_report_table(
+    title = "Health & Personal Care: Sequential Stationarity Diagnostic Progression",
+    subtitle = "Evaluating KPSS unit-root test across differencing stages",
+    digits = 2
   )
 
 # 3. Time Series Display (Plot, ACF, PACF) of Doubly Differenced Health Series
@@ -745,9 +744,10 @@ baseline_accuracy <- accuracy(fc_baseline, retail_ts) |>
   arrange(vertical, RMSE)
 
 baseline_accuracy |>
-  knitr::kable(
-    digits = 2,
-    caption = "Out-of-Sample Accuracy Evaluation of Baseline Models (2024–2026 Holdout)"
+  format_report_table(
+    title = "Out-of-Sample Accuracy Evaluation of Baseline Models (2024–2026 Holdout)",
+    subtitle = "2024–2026 Holdout Window (Nominal Sales, Millions USD)",
+    digits = 2
   )
 ```
 
@@ -830,7 +830,10 @@ glance(fits_ets_all) |>
   select(vertical, .model, AICc, AIC, BIC) |>
   mutate(across(c(AICc, AIC, BIC), \(x) round(x, 1))) |>
   arrange(vertical, AICc) |>
-  knitr::kable(caption = "ETS Model Candidates: Goodness-of-Fit Information Criteria (Pre-2024 Training Set)")
+  format_report_table(
+    title = "ETS Model Candidates: Goodness-of-Fit Information Criteria (Pre-2024 Training Set)s",
+    digits = 2
+  )
 ```
 
 ```{r ets-accuracy-table}
@@ -842,8 +845,11 @@ ets_accuracy <- accuracy(fc_ets, retail_ts) |>
   arrange(vertical, RMSE)
 
 ets_accuracy |>
-  knitr::kable(digits = c(0, 0, 1, 1, 2, 3),
-               caption = "Out-of-Sample Accuracy of ETS Candidate Models (2024–2026 Test Holdout)")
+  format_report_table(
+    title = "Out-of-Sample Accuracy of ETS Candidate Models",
+    subtitle = "2024–2026 Holdout Window (Nominal Sales, Millions USD)",
+    digits = 2
+  )
 ```
 
 **ETS Model Commentary:**
@@ -932,8 +938,10 @@ tslm_accuracy <- accuracy(fc_tslm, retail_ts) |>
   arrange(vertical, RMSE)
 
 tslm_accuracy |>
-  knitr::kable(digits = c(0, 0, 1, 1, 2, 3),
-               caption = "TSLM candidate models: 2024-2026 test accuracy across retail verticals")
+  format_report_table(
+    title = "TSLM candidate models: 2024-2026 test accuracy across retail verticals",
+    digits = 2
+  )
 ```
 
 **TSLM & COVID Intervention Interpretation:**
@@ -1114,32 +1122,6 @@ for (v in unique(arima_selected$vertical)) {
 }
 ```
 
-```{r arima-forecast-plot, fig.height=10}
-arima_fc_plot <- fc_arima |>
-  semi_join(arima_selected, by = c("vertical", ".model")) |>
-  hilo(level = c(80, 95)) |>
-  unpack_hilo(c(`80%`, `95%`)) |>
-  as_tibble()
-
-snaive_fc_plot <- fc_baseline |> filter(.model == "snaive") |> as_tibble()
-
-ggplot() +
-  geom_ribbon(data = arima_fc_plot, aes(Month, ymin = `95%_lower`, ymax = `95%_upper`), fill = "#2b6cb0", alpha = 0.15) +
-  geom_ribbon(data = arima_fc_plot, aes(Month, ymin = `80%_lower`, ymax = `80%_upper`), fill = "#2b6cb0", alpha = 0.25) +
-  geom_line(data = snaive_fc_plot, aes(Month, .mean, colour = "Seasonal naive (baseline)"), linetype = "dashed") +
-  geom_line(data = arima_fc_plot, aes(Month, .mean, colour = "Seasonal ARIMA (auto_log)")) +
-  geom_line(data = retail_ts |> as_tibble() |> filter(Month >= yearmonth("2019 Jan")),
-            aes(Month, sales_nominal, colour = "Actual sales")) +
-  scale_colour_manual(values = c("Actual sales" = "black", "Seasonal ARIMA (auto_log)" = "#2b6cb0",
-                                 "Seasonal naive (baseline)" = "grey50"), name = NULL) +
-  facet_wrap(vars(vertical), scales = "free_y", ncol = 1) +
-  scale_y_continuous(labels = dollar_format(suffix = "M")) +
-  labs(title = "Seasonal ARIMA vs. actual sales, 2024-2026 test period",
-       subtitle = "Shaded: 80% / 95% prediction intervals",
-       y = "Monthly sales (USD millions)", x = NULL) +
-  theme(legend.position = "top")
-```
-
 ```{r arima-inline-helpers, include=FALSE}
 a_rmse <- function(v) scales::comma(arima_selected$RMSE[arima_selected$vertical == v], accuracy = 1)
 b_rmse <- function(v) scales::comma(min(baseline_accuracy$RMSE[baseline_accuracy$vertical == v]), accuracy = 1)
@@ -1279,24 +1261,6 @@ comparison |>
   select(vertical, Family, .model, RMSE, MAE, MAPE, MASE, lb_pvalue) |>
   knitr::kable(digits = c(0, 0, 0, 1, 1, 2, 3, 3),
                caption = "2024-2026 test accuracy: ARIMAX, Fourier, and ensemble models vs. selected ARIMA and baselines (sorted by RMSE). Ljung-Box p (lag 24) shown for single ARIMA-type models; CPI models use actual CPI (ex-post).")
-```
-
-```{r dynamic-forecast-plot, fig.height=10}
-dynamic_best <- comparison |>
-  filter(Family %in% c("ARIMAX", "Fourier (DHR)", "Ensemble"), .model != "arimax_td_cpi") |>
-  group_by(vertical) |>
-  slice_min(RMSE, n = 1, with_ties = FALSE) |>
-  ungroup()
-
-fc_dynamic |>
-  semi_join(dynamic_best, by = c("vertical", ".model")) |>
-  autoplot(retail_ts |> filter(Month >= yearmonth("2019 Jan")), level = NULL) +
-  facet_wrap(vars(vertical), scales = "free_y", ncol = 1) +
-  scale_y_continuous(labels = dollar_format(suffix = "M")) +
-  labs(title = "Best non-CPI dynamic or ensemble model per series vs. actual sales",
-       subtitle = "Test period Jan 2024 - Aug 2026 (black: actual sales)",
-       y = "Monthly sales (USD millions)", x = NULL, colour = "Model") +
-  theme(legend.position = "top")
 ```
 
 **Interpretation.**
@@ -1444,8 +1408,11 @@ cv_accuracy_tbl <- acc_cv |>
   arrange(vertical, CV_RMSE)
 
 cv_accuracy_tbl |>
-  knitr::kable(digits = c(0, 0, 1, 1, 2, 3, 0),
-               caption = "Rolling-origin cross-validation results: Average out-of-sample accuracy across 13 annual 12-month forecast horizons (initialized at 20 years, reporting RMSE, MAE, MAPE, and MASE)")
+  format_report_table(
+    title = "Rolling-origin cross-validation results: Average out-of-sample accuracy",
+    subtitle = "Across 13 annual 12-month forecast horizons (initialized at 20 years, reporting RMSE, MAE, MAPE, and MASE)",
+    digits = 2
+  )
 ```
 
 **Cross-Validation Commentary:**
@@ -1592,6 +1559,62 @@ formal_benchmark_comparison |>
   knitr::kable(caption = "Formal Apples-to-Apples Evaluation Matrix: Champion Models vs. Seasonal Naïve Benchmark (Rolling CV & Out-of-Sample Test Holdout)")
 ```
 
+```{r unified-holdout-forecast-plot, fig.height=9}
+# 1. Combine all test-period forecasts and filter to each vertical's Champion Model
+champion_holdout_fc <- bind_rows(fc_arima, fc_dynamic) |>
+  as_tibble() |>
+  inner_join(champion_specs, by = "vertical") |>
+  filter(.model == champion_model) |>
+  left_join(retail_ts |> as_tibble() |> distinct(vertical, vertical_name), by = "vertical")
+
+# 2. Extract Seasonal Naive benchmark forecasts
+snaive_holdout_fc <- fc_baseline |>
+  filter(.model == "snaive") |>
+  as_tibble() |>
+  left_join(retail_ts |> as_tibble() |> distinct(vertical, vertical_name), by = "vertical")
+
+# 3. Actuals from 2020 onward for clear visual context
+actuals_holdout_ctx <- retail_ts |>
+  as_tibble() |>
+  filter(Month >= yearmonth("2020 Jan"))
+
+# 4. Plot Actuals vs. Seasonal Naive vs. Champion Models (2024–2026 Holdout)
+ggplot() +
+  geom_line(
+    data = actuals_holdout_ctx,
+    aes(x = Month, y = sales_nominal, colour = "Actual Sales"),
+    linewidth = 0.75
+  ) +
+  geom_line(
+    data = snaive_holdout_fc,
+    aes(x = Month, y = .mean, colour = "Seasonal Naïve (Benchmark)"),
+    linetype = "dashed",
+    linewidth = 0.75
+  ) +
+  geom_line(
+    data = champion_holdout_fc,
+    aes(x = Month, y = .mean, colour = "Champion Model"),
+    linewidth = 0.85
+  ) +
+  facet_wrap(vars(vertical_name), scales = "free_y", ncol = 1) +
+  scale_y_continuous(labels = dollar_format(suffix = "M")) +
+  scale_colour_manual(
+    values = c(
+      "Actual Sales"               = "black",
+      "Seasonal Naïve (Benchmark)" = "#7f8c8d",
+      "Champion Model"             = "#1f77b4"
+    ),
+    name = NULL
+  ) +
+  labs(
+    title = "Out-of-Sample Holdout Comparison: Champion Models vs. Seasonal Naïve (2024–2026)",
+    subtitle = "Champions track post-2023 trajectories closely while Seasonal Naïve lags structural growth",
+    y = "Monthly Sales (Millions USD)",
+    x = NULL
+  ) +
+  theme(legend.position = "top")
+```
+
 **Benchmark Evaluation Findings:**
 
 - **Unanimous Superiority (100% Win Rate):** Across all four retail series, the designated champion models outperform the Seasonal Naïve benchmark across **both** multi-fold rolling cross-validation and the 32-month test holdout set.
@@ -1736,7 +1759,11 @@ annual_projections <- act_2025 |>
   )
 
 annual_projections |>
-  knitr::kable(caption = "Annual U.S. Retail Sales Projections (Billions USD): Realized 2025 Actuals vs. 2026 Blended Total and 2027 Full-Year Forecast")
+  format_report_table(
+    title = "Annual U.S. Retail Sales Projections (Billions USD)",
+    subtitle = "Realized 2025 Actuals vs. 2026 Blended Total and 2027 Full-Year Forecast",
+    digits = 2
+  )
 ```
 
 ---

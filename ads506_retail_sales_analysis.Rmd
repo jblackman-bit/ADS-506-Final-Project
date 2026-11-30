@@ -218,9 +218,6 @@ retail_tidy <- retail_wide |>
     log_sales_real    = log(sales_real)
   )
 
-retail_ts <- retail_tidy |>
-  as_tsibble(index = Month, key = vertical)
-
 # Convert to tsibble
 retail_ts <- retail_tidy |>
   as_tsibble(index = Month, key = vertical)
@@ -279,7 +276,7 @@ write_csv(as_tibble(retail_ts), "data/retail_data_clean.csv")
 
 ## Data Quality Assessment & Descriptive Statistics Profile
 
-To satisfy the Module 4 Data Quality Assessment criteria, we generate a formal statistical profile evaluating completeness, distribution spreads, and time series strength features.
+To evaluate data integrity prior to modeling, we generate a formal statistical profile evaluating completeness, distribution spreads, and time series strength features.
 
 ```{r data-quality-profile}
 # Summary Statistics & Data Integrity Profile
@@ -451,7 +448,7 @@ retail_ts |>
 
 ## Outlier Detection & Structural Shocks
 
-To address the Module 4 rubric requirements regarding outliers and structural disruptions, we conduct two diagnostic screens:
+To systematically identify outliers and structural disruptions across each retail series, we conduct two diagnostic screens:
 
 1\. **Monthly Seasonal Boxplots:** Evaluating dispersion and identifying extreme observations across the 12 calendar months.
 
@@ -532,21 +529,6 @@ retail_ma |>
   )
 ```
 
-## Autocorrelation & Serial Correlation (ACF)
-
-The ACF diagnostic reveals strong positive persistence and clear 12-month annual seasonal spikes ($r_{12}, r_{24}, r_{36}$).
-
-```{r acf-plots, fig.height=7}
-# Autocorrelation function (ACF) across verticals (automatically faceted by key)
-retail_ts |>
-  ACF(sales_nominal, lag_max = 36) |>
-  autoplot() +
-  labs(
-    title = "Autocorrelation Functions (ACF up to 36 Months)",
-    subtitle = "Slow decay indicates non-stationarity / trend; prominent spikes at lags 12, 24, 36 reflect annual seasonality"
-  )
-```
-
 ## STL Decomposition: Individual Retail Verticals
 
 We apply STL (Seasonal and Trend decomposition using Loess) to decouple each series into:
@@ -593,7 +575,7 @@ stl_macro |>
 
 ## Stationarity Diagnostics & Differencing Assessment
 
-To satisfy the Module 4 rubric requirements regarding stationarity and differencing ("Was there a need for differencing?"), we formally conduct unit root and seasonal differencing tests following the Box-Jenkins methodology:
+To assess mean stationarity and determine the required order of integration, we formally conduct unit-root and seasonal differencing tests following the Box-Jenkins methodology:
 
 1\. **Seasonal Differencing Test (`unitroot_nsdiffs`):** Evaluates whether an annual seasonal difference ($\nabla_{12} y_t = y_t - y_{t-12}$, $D = 1$) is required.
 
@@ -615,7 +597,7 @@ retail_d12 <- retail_ts |>
 nd_tbl   <- retail_d12 |> features(d12, unitroot_ndiffs)
 kpss_tbl <- retail_d12 |> features(d12, unitroot_kpss)
 
-# Combine into publication-grade diagnostic table matching Course Assignment standards
+# Combine differencing recommendations and KPSS test into a diagnostic table
 diff_summary <- ns_tbl |>
   inner_join(nd_tbl, by = "vertical") |>
   inner_join(kpss_tbl, by = "vertical") |>
@@ -698,13 +680,13 @@ health_diff_progression |>
 
 # Time Series Modeling Framework
 
-To prepare for our team modeling work, we split the data into training and test partitions:
+To evaluate out-of-sample forecasting generalization rigorously, we partition the dataset into training and holdout test sets:
 
 - **Training Set:** January 1992 through December 2023 (384 months)
 - **Test Holdout Set:** January 2024 through August 2026 (32 months out-of-sample)
 
 > **Nominal vs. Real & Role of CPI:**\
-> We will use nominal sales for the initial baseline models as is standard practice. When building Time Series Regression (TSLM) in Module 4 and ARIMAX in Module 5/6, CPI will be introduced as an explanatory regressor that functions as a strong econometric.
+> Baseline models operate directly on nominal sales as a transparent benchmark. In subsequent Time Series Regression (TSLM) and dynamic regression (ARIMAX) models, CPI is introduced as an explanatory regressor to test inflation elasticity.
 
 ```{r train-test-split}
 train_data <- retail_ts |> filter(Month < yearmonth("2024 Jan"))
@@ -714,7 +696,7 @@ cat("Training observations per vertical:", nrow(train_data) / 4, "\n")
 cat("Test observations per vertical:    ", nrow(test_data) / 4, "\n")
 ```
 
-## Baseline Benchmark Forecasters (Implemented)
+## Baseline Benchmark Forecasters
 
 As demonstrated in Makridakis et al. (2022) and Fildes et al. (2022), simple statistical benchmarks are essential hurdles that any candidate model must beat. We implement:
 
@@ -778,9 +760,8 @@ fc_baseline |>
 
 ------------------------------------------------------------------------
 
-## Exponential Smoothing (ETS) [Implemented: Mia]
+## Exponential Smoothing (ETS)
 
-> **Lead / Owner:** Mia Arnold\
 > **Model Class:** `fable::ETS()` State Space Models\
 > **Objective:** Evaluate automatic ETS model selection ($\text{AIC}_c$) against candidate models with additive vs. multiplicative errors, damped trends, and multiplicative seasonality.
 >
@@ -824,20 +805,8 @@ fits_ets_all <- fits_ets |>
   left_join(fits_ets_bc, by = "vertical")
 ```
 
-```{r ets-summary-table}
-# Model fit statistics (AICc, AIC, BIC) across ETS specifications
-glance(fits_ets_all) |>
-  select(vertical, .model, AICc, AIC, BIC) |>
-  mutate(across(c(AICc, AIC, BIC), \(x) round(x, 1))) |>
-  arrange(vertical, AICc) |>
-  format_report_table(
-    title = "ETS Model Candidates: Goodness-of-Fit Information Criteria (Pre-2024 Training Set)s",
-    digits = 2
-  )
-```
-
 ```{r ets-accuracy-table}
-# Generate forecasts and compare out-of-sample test RMSE:
+# Generate forecasts, compute out-of-sample test accuracy, and combine with fit criteria
 fc_ets <- fits_ets_all |> forecast(new_data = test_data)
 
 ets_accuracy <- accuracy(fc_ets, retail_ts) |>
@@ -845,9 +814,15 @@ ets_accuracy <- accuracy(fc_ets, retail_ts) |>
   arrange(vertical, RMSE)
 
 ets_accuracy |>
+  left_join(
+    glance(fits_ets_all) |> select(vertical, .model, AICc, AIC, BIC),
+    by = c("vertical", ".model")
+  ) |>
+  select(vertical, .model, AICc, AIC, BIC, RMSE, MAE, MAPE, MASE) |>
+  arrange(vertical, RMSE) |>
   format_report_table(
-    title = "Out-of-Sample Accuracy of ETS Candidate Models",
-    subtitle = "2024–2026 Holdout Window (Nominal Sales, Millions USD)",
+    title = "ETS Candidate Models: Goodness-of-Fit & Out-of-Sample Accuracy (2024–2026 Holdout)",
+    subtitle = "Sorted by Test RMSE (AICc/AIC/BIC apply within each model's transformation scale)",
     digits = 2
   )
 ```
@@ -860,9 +835,8 @@ ets_accuracy |>
 
 ------------------------------------------------------------------------
 
-## Time Series Linear Models (TSLM) Regression & COVID Shock Modeling [Implemented: Mia & Jordan]
+## Time Series Linear Models (TSLM) Regression & COVID Shock Modeling
 
-> **Lead / Owners:** Mia Arnold & Jordan Blackman\
 > **Model Class:** `fable::TSLM()`\
 > **Objective:** Construct linear regression models using deterministic trend, monthly seasonal dummies, and exogenous economic regressors (e.g., CPI price index and COVID intervention dummies).\
 >
@@ -951,9 +925,8 @@ tslm_accuracy |>
 
 ------------------------------------------------------------------------
 
-## Seasonal ARIMA & Box-Jenkins [Implemented: Ramin]
+## Seasonal ARIMA & Box-Jenkins
 
-> **Lead / Owner:** Ramin Fazli\
 > **Model Class:** `fable::ARIMA()` (pure univariate seasonal ARIMA)\
 > **Objective:** Test stationarity on the log scale, identify candidate $(p,d,q)(P,D,Q)_{12}$ orders from ACF/PACF plots, compare automated and manual specifications, check residuals with the Ljung-Box test, and evaluate out-of-sample accuracy against the baselines.
 
@@ -1083,9 +1056,10 @@ arima_summary <- arima_specs |>
   arrange(vertical, RMSE)
 
 arima_summary |>
-  mutate(AICc = if_else(.model == "auto_boxcox", NA_real_, AICc)) |>
-  knitr::kable(digits = c(0, 0, 0, 1, 3, 1, 1, 2, 3),
-               caption = "Seasonal ARIMA candidates: specification, training AICc, Ljung-Box p-value, and 2024-2026 test accuracy (sorted by test RMSE). AICc is omitted for Box-Cox models because it is not comparable across transformations.")
+  mutate(AICc = if_else(.model == "auto_boxcox", "— (Box-Cox)", sprintf("%.1f", AICc))) |>
+  knitr::kable(digits = c(0, 0, 0, 0, 3, 1, 1, 2, 3),
+               align = c("l", "l", "l", "r", "r", "r", "r", "r", "r"),
+               caption = "Seasonal ARIMA candidates: specification, training AICc, Ljung-Box p-value, and 2024-2026 test accuracy (sorted by test RMSE). AICc is omitted for Box-Cox models because raw transformed likelihoods are not comparable across transformations.")
 ```
 
 ### Model Selection & Residual Diagnostics
@@ -1133,9 +1107,8 @@ Two caveats matter for the report. First, only Clothing passes the Ljung-Box tes
 
 ------------------------------------------------------------------------
 
-## Dynamic Regression (ARIMAX), Fourier Terms & Ensembles [Implemented: Ramin]
+## Dynamic Regression (ARIMAX), Fourier Terms & Ensembles
 
-> **Lead / Owner:** Ramin Fazli\
 > **Model Class:** Regression with ARIMA errors (`ARIMA(y ~ xreg)`), dynamic harmonic regression (`fourier()`), and forecast combinations\
 > **Objective:** Test whether calendar and price information improves on univariate ARIMA, compare Fourier seasonality against seasonal differencing, and evaluate simple forecast ensembles (Makridakis et al., 2022).
 
@@ -1238,6 +1211,20 @@ dynamic_lb <- augment(fits_arimax) |>
   summarise(lb_pvalue = Box.test(.innov, lag = 24, type = "Ljung-Box", fitdf = first(dof))$p.value,
             .groups = "drop")
 
+baseline_lb <- augment(fits_baseline) |>
+  as_tibble() |>
+  filter(!is.na(.innov)) |>
+  group_by(vertical, .model) |>
+  summarise(lb_pvalue = Box.test(.innov, lag = 24, type = "Ljung-Box", fitdf = 0)$p.value,
+            .groups = "drop")
+
+ensemble_lb <- augment(fits_ensemble) |>
+  as_tibble() |>
+  filter(!is.na(.innov)) |>
+  group_by(vertical, .model) |>
+  summarise(lb_pvalue = Box.test(.innov, lag = 24, type = "Ljung-Box", fitdf = 0)$p.value,
+            .groups = "drop")
+
 dynamic_accuracy <- accuracy(fc_dynamic, retail_ts) |>
   select(vertical, .model, RMSE, MAE, MAPE, MASE)
 
@@ -1249,7 +1236,7 @@ comparison <- bind_rows(
   arima_accuracy |> semi_join(arima_selected, by = c("vertical", ".model")) |> mutate(Family = "Seasonal ARIMA"),
   baseline_accuracy |> filter(.model %in% c("snaive", "drift")) |> mutate(Family = "Baseline")
 ) |>
-  left_join(bind_rows(dynamic_lb, arima_lb), by = c("vertical", ".model")) |>
+  left_join(bind_rows(dynamic_lb, arima_lb, baseline_lb, ensemble_lb), by = c("vertical", ".model")) |>
   arrange(vertical, RMSE)
 
 # helpers for inline numbers in the interpretation text
@@ -1260,7 +1247,7 @@ lbp_of  <- function(v, m) round(comparison$lb_pvalue[comparison$vertical == v & 
 comparison |>
   select(vertical, Family, .model, RMSE, MAE, MAPE, MASE, lb_pvalue) |>
   knitr::kable(digits = c(0, 0, 0, 1, 1, 2, 3, 3),
-               caption = "2024-2026 test accuracy: ARIMAX, Fourier, and ensemble models vs. selected ARIMA and baselines (sorted by RMSE). Ljung-Box p (lag 24) shown for single ARIMA-type models; CPI models use actual CPI (ex-post).")
+               caption = "2024-2026 test accuracy: ARIMAX, Fourier, and ensemble models vs. selected ARIMA and baselines (sorted by RMSE). Ljung-Box p (lag 24) computed across all training innovation residuals; CPI models use actual CPI (ex-post).")
 ```
 
 **Interpretation.**
@@ -1270,19 +1257,18 @@ comparison |>
 - **Fourier terms need the full seasonal shape.** AICc selects $K = 6$ for Clothing, Health, and Macro and $K = 5$ for Building, so retail seasonality is too sharp (December peaks) for a few smooth harmonics. Dynamic harmonic regression beats univariate ARIMA for Building, Clothing, and Macro, but its residuals still fail the Ljung-Box test, so seasonal differencing remains the better error structure here.
 - **Ensembles are the most reliable choice.** Among models that do not need future CPI, a simple average is the most accurate in every series: ETS + ARIMAX for Clothing (RMSE `r rmse_of("clothing", "ens_ets_arimax")`), Health (`r rmse_of("health", "ens_ets_arimax")`), and Macro (`r rmse_of("macro_retail", "ens_ets_arimax")`), and ETS + ARIMA + TSLM for Building (`r rmse_of("building", "ens_ets_arima_tslm")`); both ETS-based ensembles beat seasonal naive on Building, which no single ARIMA-type model managed. This matches the M-competition finding that combining forecasts from different model families improves accuracy (Makridakis et al., 2022).
 
-**Recommendation for the presentation:** use the ETS + ARIMAX (trading days) ensemble as the main forecast for Clothing, Health, and Macro, and the three-model ensemble for Building, then confirm the ranking with the team's rolling-origin cross-validation before finalizing. For Building, the automatic multiplicative ETS in the ETS section is also strong on its own and should be compared in that cross-validation.
+**Dynamic Model Summary:** These findings suggest using the ETS + ARIMAX (trading days) ensemble as a baseline dynamic candidate for Clothing, Health, and Macro, alongside the three-model ensemble for Building and automatic multiplicative ETS, before finalizing model rankings via rolling-origin cross-validation.
 
 ------------------------------------------------------------------------
 
-## COVID-19 Structural Shock Analysis & Outlier Treatment Evaluation (FPP3 Ch. 13.9) [Implemented: Jordan]
+## COVID-19 Structural Shock Analysis & Outlier Treatment Evaluation (FPP3 Ch. 13.9)
 
-> **Lead / Owner:** Jordan Blackman  
 > **Methodology:** Econometric intervention regression, STL outlier replacement & linear interpolation (Hyndman & Athanasopoulos, 2021, Ch. 13.9), and empirical forecast comparison.  
 > **Objective:** Evaluate how historical macroeconomic shocks impact forecasting algorithms, compare explicit intervention modeling vs. outlier imputation, and determine the optimal outlier strategy for real-world decision-making.
 
 ### Asymmetric Sectoral Exposure to the Pandemic Shock
 
-As established in Section 4.4, the COVID-19 pandemic induced severe structural disruptions across the retail landscape. However, the nature and direction of the disruption differed fundamentally across retail sectors:
+As established in Section 4.3, the COVID-19 pandemic induced severe structural disruptions across the retail landscape. However, the nature and direction of the disruption differed fundamentally across retail sectors:
 
 1. **Clothing & Accessories (Discretionary In-Person Retail):** Experienced an unprecedented collapse during the national lockdowns of March–May 2020. Monthly sales dropped by over 80% from pre-pandemic levels (April 2020 STL remainder $z = -10.60$).
 2. **Health & Personal Care (Defensive Non-Discretionary):** Proved completely inelastic to pandemic shutdowns. Consumers prioritized prescription medications and essential personal care, resulting in zero statistically significant deviation from long-run trend.
@@ -1335,13 +1321,12 @@ outlier_benchmark |>
 
 1. **Intervention Regressors Deliver Large Gains Without Data Falsification:** Strategy 2 (intervention dummy) reduces test RMSE from 1,284 down to 1,137 (an 11.5% improvement) and lowers MAE from 979 to 807 (a 17.6% improvement) simply by isolating the 3 lockdown months.
 2. **The Danger of Outlier Imputation:** Strategy 3 yields the lowest mathematical RMSE (733.4), but it achieves this by rewriting history. In an operational business setting, wiping out real historical shocks produces artificially tight prediction intervals, creating a dangerous false sense of certainty.
-3. **Team Decision:** For operational forecasts and executive presentation, we retain the authentic historical observations while applying **Strategy 2 (econometric intervention regressors)** within dynamic regression models to protect model parameters while preserving honest risk bounds.
+3. **Modeling Decision:** For operational forecasting and strategic reporting, we retain the authentic historical observations while applying **Strategy 2 (econometric intervention regressors)** within dynamic regression models to protect model parameters while preserving honest risk bounds.
 
 ------------------------------------------------------------------------
 
-## Comprehensive Model Comparison & Rolling-Origin Cross-Validation (TSCV) [Implemented: Jordan]
+## Comprehensive Model Comparison & Rolling-Origin Cross-Validation (TSCV)
 
-> **Lead / Owner:** Jordan Blackman  
 > **Methodology:** Rolling-origin time series cross-validation (`stretch_tsibble()`), multi-metric synthesis (RMSE, MAE, MAPE, MASE), error-by-horizon progression ($h = 1 \dots 12$), and 24-month production forecasting (2026–2028).  
 > **Objective:** Overcome the limitations of a single test split, evaluate model stability across changing economic regimes, select the definitive Champion Model for each retail vertical, and project sales through August 2028.
 
@@ -1389,11 +1374,7 @@ fits_cv <- train_cv |>
 # 4. Generate rolling forecasts across all folds (h = 1 to 12)
 fc_cv <- fits_cv |> forecast(new_data = cv_future)
 acc_cv <- accuracy(fc_cv, retail_ts)
-```
 
-### Cross-Validation Accuracy Across Model Families
-
-```{r tscv-summary-table}
 cv_accuracy_tbl <- acc_cv |>
   select(vertical, .model, CV_RMSE = RMSE, CV_MAE = MAE, CV_MAPE = MAPE, CV_MASE = MASE) |>
   mutate(Family = case_when(
@@ -1406,24 +1387,11 @@ cv_accuracy_tbl <- acc_cv |>
     TRUE                              ~ "Other"
   )) |>
   arrange(vertical, CV_RMSE)
-
-cv_accuracy_tbl |>
-  format_report_table(
-    title = "Rolling-origin cross-validation results: Average out-of-sample accuracy",
-    subtitle = "Across 13 annual 12-month forecast horizons (initialized at 20 years, reporting RMSE, MAE, MAPE, and MASE)",
-    digits = 2
-  )
 ```
-
-**Cross-Validation Commentary:**
-
-- **20-Year rolling test spans diverse regimes:** Initializing at 20 years produces 13 distinct annual evaluation folds that stress-test models across the post-2008 recovery, 2016–2019 expansion, 2020 COVID shock, and 2022–2023 inflation cycle.
-- **Ensembles maintain the lowest cross-validation error:** Multi-family combinations (`ens_ets_arimax` and `ens_ets_arima_tslm`) beat individual algorithms across the 13 rolling folds, proving that diversification reduces forecast variance over time.
-- **Seasonality remains dominant over long horizons:** Baseline Seasonal Naïve remains a tough hurdle, but variance-stabilized and trading-day models consistently surpass it across the majority of rolling folds.
 
 ### Forecast Error Progression by Horizon ($h = 1 \dots 12$)
 
-A crucial question for supply chain and financial budgeting is: *How quickly does forecasting accuracy degrade as we look further into the future?* Below, we trace RMSE across individual forecast horizons from 1 to 12 months ahead:
+A crucial question for supply chain and financial budgeting is: *How quickly does forecasting accuracy degrade as we look further into the future?* Before inspecting the unified cross-validation and holdout accuracy scorecard, we trace rolling-origin RMSE across individual forecast horizons from 1 to 12 months ahead:
 
 ```{r tscv-horizon-plot, fig.height=9}
 fc_errors_by_h <- fc_cv |>
@@ -1454,7 +1422,7 @@ ggplot(fc_errors_by_h, aes(x = h, y = RMSE, colour = .model)) +
 
 ### The Master Model Evaluation Matrix
 
-By synthesizing our two independent validation frameworks—the **2024–2026 Test Holdout Set** and the **Multi-Fold Rolling Cross-Validation**—we obtain an unassailable performance scorecard:
+By synthesizing our two independent validation frameworks—the **13-Fold Rolling Cross-Validation** (initialized at 20 years across $h = 1 \dots 12$) and the **2024–2026 Test Holdout Set**—into a single side-by-side scorecard, we obtain an unassailable view of model generalization:
 
 ```{r master-comparison-table}
 # Compile out-of-sample test holdout accuracy across all candidate models with standardized identifiers
@@ -1476,6 +1444,12 @@ master_evaluation |>
   knitr::kable(digits = c(0, 0, 0, 1, 1, 2, 3, 1, 1, 2, 3),
                caption = "Master Model Evaluation Matrix: Rolling Cross-Validation vs. 2024-2026 Test Holdout Set (Reporting RMSE, MAE, MAPE, and MASE)")
 ```
+
+**Cross-Validation & Holdout Commentary:**
+
+- **20-Year rolling test spans diverse regimes:** Initializing at 20 years produces 13 distinct annual evaluation folds that stress-test models across the post-2008 recovery, 2016–2019 expansion, 2020 COVID shock, and 2022–2023 inflation cycle.
+- **Ensembles & multiplicative smoothing dominate across regimes:** Multi-family combinations (`ens_ets_arimax` and `ens_ets_arima_tslm`) and `ets_auto` achieve the lowest rolling errors, confirming that combining complementary algorithms or scaling seasonality multiplicatively minimizes regime variance.
+- **Seasonality remains dominant over long horizons:** Baseline Seasonal Naïve remains a tough hurdle, but variance-stabilized and trading-day models consistently surpass it across both the 13 rolling folds and the 2024–2026 test split.
 
 ### Champion Model Selection by Retail Vertical
 
@@ -1561,17 +1535,20 @@ formal_benchmark_comparison |>
 
 ```{r unified-holdout-forecast-plot, fig.height=9}
 # 1. Combine all test-period forecasts and filter to each vertical's Champion Model
-champion_holdout_fc <- bind_rows(fc_arima, fc_dynamic) |>
+# (vertical_name is already carried over from test_data, so no second join is needed)
+champion_holdout_fc <- bind_rows(
+  fc_arima,
+  fc_dynamic,
+  fc_ets |> mutate(.model = if_else(.model == "ets_auto_multiplicative", "ets_auto", .model))
+) |>
   as_tibble() |>
   inner_join(champion_specs, by = "vertical") |>
-  filter(.model == champion_model) |>
-  left_join(retail_ts |> as_tibble() |> distinct(vertical, vertical_name), by = "vertical")
+  filter(.model == champion_model)
 
 # 2. Extract Seasonal Naive benchmark forecasts
 snaive_holdout_fc <- fc_baseline |>
   filter(.model == "snaive") |>
-  as_tibble() |>
-  left_join(retail_ts |> as_tibble() |> distinct(vertical, vertical_name), by = "vertical")
+  as_tibble()
 
 # 3. Actuals from 2020 onward for clear visual context
 actuals_holdout_ctx <- retail_ts |>
@@ -1626,7 +1603,7 @@ ggplot() +
 
 ### Production Horizon Forecasts: 2026–2028 Future Projections
 
-To provide actionable value for strategic planning, we refit the designated Champion Models on the **entire historical dataset (January 1992 through August 2026, 416 observations)** and generate a 24-month ahead projection through August 2028:
+To provide actionable value for strategic planning, we refit the designated Champion Models on the **entire historical dataset (January 1992 through August 2026, 416 observations)** and generate a 24-month ahead projection through August 2028. Because analytical convolution of prediction intervals across transformed log-ARIMA and multiplicative ETS ensemble members is mathematically intractable, we simulate 1,000 joint Monte Carlo sample paths per constituent model to derive empirical 80% and 95% confidence envelopes:
 
 ```{r production-forecasts, fig.height=10}
 # Generate calendar regressors for the next 24 months (Sep 2026 - Aug 2028)
@@ -1768,7 +1745,7 @@ annual_projections |>
 
 ---
 
-# Executive Summary & Strategic Takeaways for Presentation (Deliverable 1)
+# Executive Summary & Strategic Takeaways
 
 1. **Top-Line Dollar Growth Masks Stagnant Unit Volume:** Although nominal dollar sales continue setting new records, real CPI-deflated volume has plateaued across all three retail verticals since late 2021. Retail executives should not mistake top-line growth for real organic expansion. Strategies must prioritize margin preservation and inventory turn velocity over volume growth.
 2. **Defensive vs. Discretionary Capital Allocation:** Health & Personal Care is virtually immune to macroeconomic downturns and pandemic shocks, making it an ideal cash-flow stabilizer. Clothing & Accessories is highly cyclical and vulnerable to consumer purchasing power shifts. Building Supplies demands disciplined inventory management synchronized with mortgage rates and housing starts.
@@ -1777,7 +1754,7 @@ annual_projections |>
 
 ------------------------------------------------------------------------
 
-# Future Modeling Extensions & Next Steps (Module 6 & Beyond)
+# Future Modeling Extensions & Next Steps
 
 To extend the scope of this project beyond classical statistical models, the following advanced methods represent high-leverage next steps:
 

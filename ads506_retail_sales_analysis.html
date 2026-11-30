@@ -1599,24 +1599,37 @@ Fazli</h4>
 <div id="project-overview-objectives" class="section level1" number="1">
 <h1><span class="header-section-number">1</span> Project Overview &amp;
 Objectives</h1>
-<p>In applied retail forecasting, supply chain planners must constantly
-balance inventory availability with carrying costs. Retail demand is
-characterized by pronounced annual seasonality, holiday promotional
-spikes, and macroeconomic sensitivity.</p>
+<p>In applied retail forecasting, inventory planners, store managers,
+and purchasing teams must constantly balance product availability
+against carrying costs across a <strong>24-month operational planning
+horizon</strong> (September 2026 – August 2028). Retail forecasts inform
+staffing, purchasing, and inventory allocation rather than setting
+prices directly. Forecast errors carry asymmetric operational costs:
+over-forecasting ties up working capital and drives markdowns, while
+under-forecasting causes stockouts and lost sales during peak holiday
+and spring selling windows.</p>
+<p>Our <strong>model success criterion</strong> is to outperform the
+Seasonal Naïve benchmark on out-of-sample RMSE and MASE across both
+13-fold rolling-origin cross-validation (<span class="math inline">\(h =
+1 \dots 12\)</span>) and the 32-month holdout test split (January 2024 –
+August 2026), targeting Mean Absolute Scaled Error (<span class="math inline">\(\text{MASE} &lt; 1.0\)</span>) relative to
+historical seasonal variation.</p>
 <p>This project investigates monthly sales data from the <strong>U.S.
 Census Bureau Monthly Retail Trade Survey (MRTS)</strong> via the
 Federal Reserve Bank of St. Louis (FRED) spanning <strong>January 1992
-through August 2026</strong> (&gt;416 continuous months).</p>
-<p>We analyze and forecast across three distinct retail verticals and
-one aggregated macro composite:</p>
+through August 2026</strong> (416 continuous months). We analyze and
+forecast across three distinct retail verticals and one aggregated macro
+composite:</p>
 <ol style="list-style-type: decimal">
 <li><strong>Defensive / Essential Staple:</strong> <em>Health &amp;
-Personal Care Stores</em> (<code>MRTSSM446USN</code> - NAICS 446)</li>
+Personal Care Stores</em> (<a href="https://fred.stlouisfed.org/series/MRTSSM446USN"><code>MRTSSM446USN</code></a>
+— NAICS 446)</li>
 <li><strong>Discretionary / Cyclical:</strong> <em>Clothing &amp;
-Accessories Stores</em> (<code>MRTSSM448USN</code> - NAICS 448)</li>
+Accessories Stores</em> (<a href="https://fred.stlouisfed.org/series/MRTSSM448USN"><code>MRTSSM448USN</code></a>
+— NAICS 448)</li>
 <li><strong>Housing-Linked / Seasonal:</strong> <em>Building Material
-&amp; Garden Equipment Dealers</em> (<code>MRTSSM444USN</code> - NAICS
-444)</li>
+&amp; Garden Equipment Dealers</em> (<a href="https://fred.stlouisfed.org/series/MRTSSM444USN"><code>MRTSSM444USN</code></a>
+— NAICS 444)</li>
 <li><strong>Macro Retail Composite:</strong> Aggregate total across all
 three sectors (<span class="math inline">\(Y_{\text{macro}} =
 Y_{\text{health}} + Y_{\text{clothing}} +
@@ -1624,7 +1637,16 @@ Y_{\text{building}}\)</span>).</li>
 </ol>
 <p>To control for monetary inflation and evaluate real consumer
 purchasing volume, we integrate the <strong>Consumer Price Index for All
-Urban Consumers (<code>CPIAUCNS</code>)</strong>.</p>
+Urban Consumers (<a href="https://fred.stlouisfed.org/series/CPIAUCNS"><code>CPIAUCNS</code></a>)</strong>.
+An interactive companion dashboard is also deployed at <a href="https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/" class="uri">https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/</a>.</p>
+<blockquote>
+<p><strong>AI Attribution &amp; Disclosure:</strong> Generative AI
+coding and writing assistants were utilized during development for R
+pipeline refactoring, <code>tidyverts</code>/<code>gt</code> table
+formatting, and narrative editing. All statistical modeling
+specifications, cross-validation designs, and analytical conclusions
+were reviewed, executed, and validated by the authors.</p>
+</blockquote>
 <hr />
 </div>
 <div id="libraries-environment-setup" class="section level1" number="2">
@@ -1712,7 +1734,14 @@ Pipeline</h1>
 <h2><span class="header-section-number">3.1</span> Automated Data
 Download from FRED</h2>
 <p>We retrieve all four monthly series directly from FRED using a
-reliable curl connection.</p>
+reliable curl connection. Per <strong>U.S. Census Bureau MRTS
+methodology</strong>, retail series are published in both Seasonally
+Adjusted (SA) and Not Seasonally Adjusted (NSA) forms, and advance
+monthly estimates are subject to subsequent benchmark revisions. This
+study explicitly uses <strong>Not Seasonally Adjusted (NSA)</strong>
+series (<code>MRTSSM446USN</code>, <code>MRTSSM448USN</code>,
+<code>MRTSSM444USN</code>, and <code>CPIAUCNS</code>) so that our models
+capture raw seasonal amplitudes directly.</p>
 <pre class="r"><code># Function to download series from FRED via curl
 fetch_fred &lt;- function(series_id) {
   cmd &lt;- sprintf(&#39;curl -sL &quot;https://fred.stlouisfed.org/graph/fredgraph.csv?id=%s&quot;&#39;, series_id)
@@ -2013,20 +2042,20 @@ quality_profile_combined |&gt;
     subtitle = &quot;Monthly Retail Trade Survey (Jan 1992 – Aug 2026, NSA) | Summary Statistics &amp; STL Feature Strengths&quot;,
     digits   = 2
   )</code></pre>
-<div id="xvytbnmhfb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#xvytbnmhfb table {
+<div id="zlujjoyent" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#zlujjoyent table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#xvytbnmhfb thead, #xvytbnmhfb tbody, #xvytbnmhfb tfoot, #xvytbnmhfb tr, #xvytbnmhfb td, #xvytbnmhfb th {
+#zlujjoyent thead, #zlujjoyent tbody, #zlujjoyent tfoot, #zlujjoyent tr, #zlujjoyent td, #zlujjoyent th {
 border-style: none;
 }
-#xvytbnmhfb p {
+#zlujjoyent p {
 margin: 0;
 padding: 0;
 }
-#xvytbnmhfb .gt_table {
+#zlujjoyent .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -2051,11 +2080,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_caption {
+#zlujjoyent .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#xvytbnmhfb .gt_title {
+#zlujjoyent .gt_title {
 color: #333333;
 font-size: 13pt;
 font-weight: initial;
@@ -2066,7 +2095,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#xvytbnmhfb .gt_subtitle {
+#zlujjoyent .gt_subtitle {
 color: #333333;
 font-size: 10pt;
 font-weight: initial;
@@ -2077,7 +2106,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#xvytbnmhfb .gt_heading {
+#zlujjoyent .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -2088,12 +2117,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_bottom_border {
+#zlujjoyent .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_col_headings {
+#zlujjoyent .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2107,7 +2136,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_col_heading {
+#zlujjoyent .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2126,7 +2155,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#xvytbnmhfb .gt_column_spanner_outer {
+#zlujjoyent .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2137,13 +2166,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#xvytbnmhfb .gt_column_spanner_outer:first-child {
+#zlujjoyent .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#xvytbnmhfb .gt_column_spanner_outer:last-child {
+#zlujjoyent .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#xvytbnmhfb .gt_column_spanner {
+#zlujjoyent .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -2154,10 +2183,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#xvytbnmhfb .gt_spanner_row {
+#zlujjoyent .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#xvytbnmhfb .gt_group_heading {
+#zlujjoyent .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2182,7 +2211,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#xvytbnmhfb .gt_empty_group_heading {
+#zlujjoyent .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -2196,13 +2225,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#xvytbnmhfb .gt_from_md > :first-child {
+#zlujjoyent .gt_from_md > :first-child {
 margin-top: 0;
 }
-#xvytbnmhfb .gt_from_md > :last-child {
+#zlujjoyent .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#xvytbnmhfb .gt_row {
+#zlujjoyent .gt_row {
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
@@ -2220,7 +2249,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#xvytbnmhfb .gt_stub {
+#zlujjoyent .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2232,7 +2261,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#xvytbnmhfb .gt_stub_row_group {
+#zlujjoyent .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2245,13 +2274,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#xvytbnmhfb .gt_row_group_first td {
+#zlujjoyent .gt_row_group_first td {
 border-top-width: 2px;
 }
-#xvytbnmhfb .gt_row_group_first th {
+#zlujjoyent .gt_row_group_first th {
 border-top-width: 2px;
 }
-#xvytbnmhfb .gt_summary_row {
+#zlujjoyent .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2260,14 +2289,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#xvytbnmhfb .gt_first_summary_row {
+#zlujjoyent .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_first_summary_row.thick {
+#zlujjoyent .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#xvytbnmhfb .gt_last_summary_row {
+#zlujjoyent .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2276,7 +2305,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_grand_summary_row {
+#zlujjoyent .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2285,7 +2314,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#xvytbnmhfb .gt_first_grand_summary_row {
+#zlujjoyent .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2294,7 +2323,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_last_grand_summary_row_top {
+#zlujjoyent .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2303,10 +2332,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_striped {
+#zlujjoyent .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#xvytbnmhfb .gt_table_body {
+#zlujjoyent .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2314,7 +2343,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_footnotes {
+#zlujjoyent .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -2327,7 +2356,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_footnote {
+#zlujjoyent .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -2335,7 +2364,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#xvytbnmhfb .gt_sourcenotes {
+#zlujjoyent .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -2348,64 +2377,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#xvytbnmhfb .gt_sourcenote {
+#zlujjoyent .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#xvytbnmhfb .gt_left {
+#zlujjoyent .gt_left {
 text-align: left;
 }
-#xvytbnmhfb .gt_center {
+#zlujjoyent .gt_center {
 text-align: center;
 }
-#xvytbnmhfb .gt_right {
+#zlujjoyent .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#xvytbnmhfb .gt_font_normal {
+#zlujjoyent .gt_font_normal {
 font-weight: normal;
 }
-#xvytbnmhfb .gt_font_bold {
+#zlujjoyent .gt_font_bold {
 font-weight: bold;
 }
-#xvytbnmhfb .gt_font_italic {
+#zlujjoyent .gt_font_italic {
 font-style: italic;
 }
-#xvytbnmhfb .gt_super {
+#zlujjoyent .gt_super {
 font-size: 65%;
 }
-#xvytbnmhfb .gt_footnote_marks {
+#zlujjoyent .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#xvytbnmhfb .gt_asterisk {
+#zlujjoyent .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#xvytbnmhfb .gt_indent_1 {
+#zlujjoyent .gt_indent_1 {
 text-indent: 5px;
 }
-#xvytbnmhfb .gt_indent_2 {
+#zlujjoyent .gt_indent_2 {
 text-indent: 10px;
 }
-#xvytbnmhfb .gt_indent_3 {
+#zlujjoyent .gt_indent_3 {
 text-indent: 15px;
 }
-#xvytbnmhfb .gt_indent_4 {
+#zlujjoyent .gt_indent_4 {
 text-indent: 20px;
 }
-#xvytbnmhfb .gt_indent_5 {
+#zlujjoyent .gt_indent_5 {
 text-indent: 25px;
 }
-#xvytbnmhfb .katex-display {
+#zlujjoyent .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#xvytbnmhfb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#zlujjoyent div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -2523,20 +2552,20 @@ lambda_estimates |&gt;
     subtitle = &quot;Evaluating optimal variance-stabilizing power transformation across retail verticals&quot;,
     digits = 4
   )</code></pre>
-<div id="gaqbwsclvb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#gaqbwsclvb table {
+<div id="ftvfndfepf" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ftvfndfepf table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#gaqbwsclvb thead, #gaqbwsclvb tbody, #gaqbwsclvb tfoot, #gaqbwsclvb tr, #gaqbwsclvb td, #gaqbwsclvb th {
+#ftvfndfepf thead, #ftvfndfepf tbody, #ftvfndfepf tfoot, #ftvfndfepf tr, #ftvfndfepf td, #ftvfndfepf th {
 border-style: none;
 }
-#gaqbwsclvb p {
+#ftvfndfepf p {
 margin: 0;
 padding: 0;
 }
-#gaqbwsclvb .gt_table {
+#ftvfndfepf .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -2561,11 +2590,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_caption {
+#ftvfndfepf .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#gaqbwsclvb .gt_title {
+#ftvfndfepf .gt_title {
 color: #333333;
 font-size: 13pt;
 font-weight: initial;
@@ -2576,7 +2605,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#gaqbwsclvb .gt_subtitle {
+#ftvfndfepf .gt_subtitle {
 color: #333333;
 font-size: 10pt;
 font-weight: initial;
@@ -2587,7 +2616,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#gaqbwsclvb .gt_heading {
+#ftvfndfepf .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -2598,12 +2627,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_bottom_border {
+#ftvfndfepf .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_col_headings {
+#ftvfndfepf .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2617,7 +2646,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_col_heading {
+#ftvfndfepf .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2636,7 +2665,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#gaqbwsclvb .gt_column_spanner_outer {
+#ftvfndfepf .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2647,13 +2676,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#gaqbwsclvb .gt_column_spanner_outer:first-child {
+#ftvfndfepf .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#gaqbwsclvb .gt_column_spanner_outer:last-child {
+#ftvfndfepf .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#gaqbwsclvb .gt_column_spanner {
+#ftvfndfepf .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -2664,10 +2693,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#gaqbwsclvb .gt_spanner_row {
+#ftvfndfepf .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#gaqbwsclvb .gt_group_heading {
+#ftvfndfepf .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2692,7 +2721,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#gaqbwsclvb .gt_empty_group_heading {
+#ftvfndfepf .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -2706,13 +2735,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#gaqbwsclvb .gt_from_md > :first-child {
+#ftvfndfepf .gt_from_md > :first-child {
 margin-top: 0;
 }
-#gaqbwsclvb .gt_from_md > :last-child {
+#ftvfndfepf .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#gaqbwsclvb .gt_row {
+#ftvfndfepf .gt_row {
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
@@ -2730,7 +2759,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#gaqbwsclvb .gt_stub {
+#ftvfndfepf .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2742,7 +2771,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gaqbwsclvb .gt_stub_row_group {
+#ftvfndfepf .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -2755,13 +2784,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#gaqbwsclvb .gt_row_group_first td {
+#ftvfndfepf .gt_row_group_first td {
 border-top-width: 2px;
 }
-#gaqbwsclvb .gt_row_group_first th {
+#ftvfndfepf .gt_row_group_first th {
 border-top-width: 2px;
 }
-#gaqbwsclvb .gt_summary_row {
+#ftvfndfepf .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2770,14 +2799,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gaqbwsclvb .gt_first_summary_row {
+#ftvfndfepf .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_first_summary_row.thick {
+#ftvfndfepf .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#gaqbwsclvb .gt_last_summary_row {
+#ftvfndfepf .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2786,7 +2815,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_grand_summary_row {
+#ftvfndfepf .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -2795,7 +2824,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gaqbwsclvb .gt_first_grand_summary_row {
+#ftvfndfepf .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2804,7 +2833,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_last_grand_summary_row_top {
+#ftvfndfepf .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -2813,10 +2842,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_striped {
+#ftvfndfepf .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#gaqbwsclvb .gt_table_body {
+#ftvfndfepf .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -2824,7 +2853,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_footnotes {
+#ftvfndfepf .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -2837,7 +2866,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_footnote {
+#ftvfndfepf .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -2845,7 +2874,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gaqbwsclvb .gt_sourcenotes {
+#ftvfndfepf .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -2858,64 +2887,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#gaqbwsclvb .gt_sourcenote {
+#ftvfndfepf .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#gaqbwsclvb .gt_left {
+#ftvfndfepf .gt_left {
 text-align: left;
 }
-#gaqbwsclvb .gt_center {
+#ftvfndfepf .gt_center {
 text-align: center;
 }
-#gaqbwsclvb .gt_right {
+#ftvfndfepf .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#gaqbwsclvb .gt_font_normal {
+#ftvfndfepf .gt_font_normal {
 font-weight: normal;
 }
-#gaqbwsclvb .gt_font_bold {
+#ftvfndfepf .gt_font_bold {
 font-weight: bold;
 }
-#gaqbwsclvb .gt_font_italic {
+#ftvfndfepf .gt_font_italic {
 font-style: italic;
 }
-#gaqbwsclvb .gt_super {
+#ftvfndfepf .gt_super {
 font-size: 65%;
 }
-#gaqbwsclvb .gt_footnote_marks {
+#ftvfndfepf .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#gaqbwsclvb .gt_asterisk {
+#ftvfndfepf .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#gaqbwsclvb .gt_indent_1 {
+#ftvfndfepf .gt_indent_1 {
 text-indent: 5px;
 }
-#gaqbwsclvb .gt_indent_2 {
+#ftvfndfepf .gt_indent_2 {
 text-indent: 10px;
 }
-#gaqbwsclvb .gt_indent_3 {
+#ftvfndfepf .gt_indent_3 {
 text-indent: 15px;
 }
-#gaqbwsclvb .gt_indent_4 {
+#ftvfndfepf .gt_indent_4 {
 text-indent: 20px;
 }
-#gaqbwsclvb .gt_indent_5 {
+#ftvfndfepf .gt_indent_5 {
 text-indent: 25px;
 }
-#gaqbwsclvb .katex-display {
+#ftvfndfepf .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#gaqbwsclvb div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#ftvfndfepf div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -3066,11 +3095,12 @@ retail_ts |&gt;
 each retail series, we conduct two diagnostic screens:</p>
 <p>1. <strong>Monthly Seasonal Boxplots:</strong> Evaluating dispersion
 and identifying extreme observations across the 12 calendar months.</p>
-<p>2. <strong>STL Remainder Outlier Screening:</strong> Identifying
-extreme irregular innovations (<span class="math inline">\(|z_t| &gt;
-3\sigma\)</span>) to locate historical economic shocks such as the
-<strong>March–April 2020 COVID-19 lockdowns</strong> and the
-<strong>2008 Great Financial Crisis</strong>.</p>
+<p>2. <strong>STL Remainder Outlier Screening:</strong> Standardizing
+each series’ STL remainder component into <span class="math inline">\(z\)</span>-scores (<span class="math inline">\(z_t
+= (R_t - \bar{R}) / s_R\)</span>) and flagging observations with <span class="math inline">\(|z_t| &gt; 3\)</span> (more than 3 standard
+deviations from the series’ mean STL remainder) to locate historical
+shocks such as the <strong>Spring 2020 COVID-19 lockdowns</strong> and
+extreme holiday surges.</p>
 <pre class="r"><code># 1. Monthly Distribution Boxplots (detecting calendar month outliers)
 retail_ts |&gt;
   mutate(Month_Label = factor(month(Month, label = TRUE, abbr = TRUE))) |&gt;
@@ -3108,27 +3138,29 @@ stl_outliers &lt;- retail_ts |&gt;
   arrange(vertical, desc(abs(`Shock Magnitude`)))
 
 stl_outliers |&gt;
-  head(10) |&gt;
+  group_by(vertical) |&gt;
+  slice_head(n = 3) |&gt;
+  ungroup() |&gt;
   format_report_table(
-    title = &quot;Extreme Remainder Outliers (|z-score| &gt; 3)&quot;,
-    subtitle = &quot;Capturing historic structural shocks: COVID-19 pandemic disruptions (Spring 2020) and holiday surges&quot;,
+    title = &quot;Top Extreme Remainder Outliers per Vertical (|z-score| &gt; 3)&quot;,
+    subtitle = &quot;Showing up to the 3 largest STL remainder shocks flagged in each retail series&quot;,
     digits = 2,
     currency_cols = c(&quot;Actual Sales&quot;, &quot;STL Remainder&quot;)
   )</code></pre>
-<div id="lexachdolu" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#lexachdolu table {
+<div id="lobhguqmmx" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#lobhguqmmx table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#lexachdolu thead, #lexachdolu tbody, #lexachdolu tfoot, #lexachdolu tr, #lexachdolu td, #lexachdolu th {
+#lobhguqmmx thead, #lobhguqmmx tbody, #lobhguqmmx tfoot, #lobhguqmmx tr, #lobhguqmmx td, #lobhguqmmx th {
 border-style: none;
 }
-#lexachdolu p {
+#lobhguqmmx p {
 margin: 0;
 padding: 0;
 }
-#lexachdolu .gt_table {
+#lobhguqmmx .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -3153,11 +3185,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#lexachdolu .gt_caption {
+#lobhguqmmx .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#lexachdolu .gt_title {
+#lobhguqmmx .gt_title {
 color: #333333;
 font-size: 13pt;
 font-weight: initial;
@@ -3168,7 +3200,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#lexachdolu .gt_subtitle {
+#lobhguqmmx .gt_subtitle {
 color: #333333;
 font-size: 10pt;
 font-weight: initial;
@@ -3179,7 +3211,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#lexachdolu .gt_heading {
+#lobhguqmmx .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -3190,12 +3222,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#lexachdolu .gt_bottom_border {
+#lobhguqmmx .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#lexachdolu .gt_col_headings {
+#lobhguqmmx .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -3209,7 +3241,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#lexachdolu .gt_col_heading {
+#lobhguqmmx .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3228,7 +3260,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#lexachdolu .gt_column_spanner_outer {
+#lobhguqmmx .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3239,13 +3271,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#lexachdolu .gt_column_spanner_outer:first-child {
+#lobhguqmmx .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#lexachdolu .gt_column_spanner_outer:last-child {
+#lobhguqmmx .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#lexachdolu .gt_column_spanner {
+#lobhguqmmx .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -3256,10 +3288,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#lexachdolu .gt_spanner_row {
+#lobhguqmmx .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#lexachdolu .gt_group_heading {
+#lobhguqmmx .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3284,7 +3316,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#lexachdolu .gt_empty_group_heading {
+#lobhguqmmx .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -3298,13 +3330,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#lexachdolu .gt_from_md > :first-child {
+#lobhguqmmx .gt_from_md > :first-child {
 margin-top: 0;
 }
-#lexachdolu .gt_from_md > :last-child {
+#lobhguqmmx .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#lexachdolu .gt_row {
+#lobhguqmmx .gt_row {
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
@@ -3322,7 +3354,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#lexachdolu .gt_stub {
+#lobhguqmmx .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3334,7 +3366,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lexachdolu .gt_stub_row_group {
+#lobhguqmmx .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3347,13 +3379,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#lexachdolu .gt_row_group_first td {
+#lobhguqmmx .gt_row_group_first td {
 border-top-width: 2px;
 }
-#lexachdolu .gt_row_group_first th {
+#lobhguqmmx .gt_row_group_first th {
 border-top-width: 2px;
 }
-#lexachdolu .gt_summary_row {
+#lobhguqmmx .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -3362,14 +3394,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lexachdolu .gt_first_summary_row {
+#lobhguqmmx .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#lexachdolu .gt_first_summary_row.thick {
+#lobhguqmmx .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#lexachdolu .gt_last_summary_row {
+#lobhguqmmx .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3378,7 +3410,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#lexachdolu .gt_grand_summary_row {
+#lobhguqmmx .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -3387,7 +3419,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lexachdolu .gt_first_grand_summary_row {
+#lobhguqmmx .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3396,7 +3428,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#lexachdolu .gt_last_grand_summary_row_top {
+#lobhguqmmx .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3405,10 +3437,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#lexachdolu .gt_striped {
+#lobhguqmmx .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#lexachdolu .gt_table_body {
+#lobhguqmmx .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -3416,7 +3448,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#lexachdolu .gt_footnotes {
+#lobhguqmmx .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -3429,7 +3461,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#lexachdolu .gt_footnote {
+#lobhguqmmx .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -3437,7 +3469,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lexachdolu .gt_sourcenotes {
+#lobhguqmmx .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -3450,74 +3482,74 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#lexachdolu .gt_sourcenote {
+#lobhguqmmx .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#lexachdolu .gt_left {
+#lobhguqmmx .gt_left {
 text-align: left;
 }
-#lexachdolu .gt_center {
+#lobhguqmmx .gt_center {
 text-align: center;
 }
-#lexachdolu .gt_right {
+#lobhguqmmx .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#lexachdolu .gt_font_normal {
+#lobhguqmmx .gt_font_normal {
 font-weight: normal;
 }
-#lexachdolu .gt_font_bold {
+#lobhguqmmx .gt_font_bold {
 font-weight: bold;
 }
-#lexachdolu .gt_font_italic {
+#lobhguqmmx .gt_font_italic {
 font-style: italic;
 }
-#lexachdolu .gt_super {
+#lobhguqmmx .gt_super {
 font-size: 65%;
 }
-#lexachdolu .gt_footnote_marks {
+#lobhguqmmx .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#lexachdolu .gt_asterisk {
+#lobhguqmmx .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#lexachdolu .gt_indent_1 {
+#lobhguqmmx .gt_indent_1 {
 text-indent: 5px;
 }
-#lexachdolu .gt_indent_2 {
+#lobhguqmmx .gt_indent_2 {
 text-indent: 10px;
 }
-#lexachdolu .gt_indent_3 {
+#lobhguqmmx .gt_indent_3 {
 text-indent: 15px;
 }
-#lexachdolu .gt_indent_4 {
+#lobhguqmmx .gt_indent_4 {
 text-indent: 20px;
 }
-#lexachdolu .gt_indent_5 {
+#lobhguqmmx .gt_indent_5 {
 text-indent: 25px;
 }
-#lexachdolu .katex-display {
+#lobhguqmmx .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#lexachdolu div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#lobhguqmmx div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
 <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
     <tr class="gt_heading">
-      <td colspan="5" class="gt_heading gt_title gt_font_normal" style><span class="gt_from_md"><strong>Extreme Remainder Outliers (|z-score| &gt; 3)</strong></span></td>
+      <td colspan="5" class="gt_heading gt_title gt_font_normal" style><span class="gt_from_md"><strong>Top Extreme Remainder Outliers per Vertical (|z-score| &gt; 3)</strong></span></td>
     </tr>
     <tr class="gt_heading">
-      <td colspan="5" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" style>Capturing historic structural shocks: COVID-19 pandemic disruptions (Spring 2020) and holiday surges</td>
+      <td colspan="5" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" style>Showing up to the 3 largest STL remainder shocks flagged in each retail series</td>
     </tr>
     <tr class="gt_col_headings">
       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Retail-Vertical">Retail Vertical</th>
@@ -3543,16 +3575,6 @@ height: 0px !important;
 <td headers="Actual-Sales" class="gt_row gt_center">$53K</td>
 <td headers="STL-Remainder" class="gt_row gt_center">$4K</td>
 <td headers="Shock-Magnitude" class="gt_row gt_center">3.18</td></tr>
-    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Building &amp; Garden Supplies</td>
-<td headers="Timestamp" class="gt_row gt_center">2021 Feb</td>
-<td headers="Actual-Sales" class="gt_row gt_center">$30K</td>
-<td headers="STL-Remainder" class="gt_row gt_center">−$4K</td>
-<td headers="Shock-Magnitude" class="gt_row gt_center">−3.07</td></tr>
-    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Building &amp; Garden Supplies</td>
-<td headers="Timestamp" class="gt_row gt_center">1992 May</td>
-<td headers="Actual-Sales" class="gt_row gt_center">$12K</td>
-<td headers="STL-Remainder" class="gt_row gt_center">−$4K</td>
-<td headers="Shock-Magnitude" class="gt_row gt_center">−3.00</td></tr>
     <tr><td headers="Retail-Vertical" class="gt_row gt_left">Clothing &amp; Accessories</td>
 <td headers="Timestamp" class="gt_row gt_center">2020 Apr</td>
 <td headers="Actual-Sales" class="gt_row gt_center">$3K</td>
@@ -3568,20 +3590,73 @@ height: 0px !important;
 <td headers="Actual-Sales" class="gt_row gt_center">$10K</td>
 <td headers="STL-Remainder" class="gt_row gt_center">−$5K</td>
 <td headers="Shock-Magnitude" class="gt_row gt_center">−4.51</td></tr>
-    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Clothing &amp; Accessories</td>
-<td headers="Timestamp" class="gt_row gt_center">2020 Feb</td>
-<td headers="Actual-Sales" class="gt_row gt_center">$18K</td>
+    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Health &amp; Personal Care</td>
+<td headers="Timestamp" class="gt_row gt_center">2025 Dec</td>
+<td headers="Actual-Sales" class="gt_row gt_center">$45K</td>
 <td headers="STL-Remainder" class="gt_row gt_center">$4K</td>
-<td headers="Shock-Magnitude" class="gt_row gt_center">3.64</td></tr>
-    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Clothing &amp; Accessories</td>
-<td headers="Timestamp" class="gt_row gt_center">2019 Dec</td>
-<td headers="Actual-Sales" class="gt_row gt_center">$33K</td>
-<td headers="STL-Remainder" class="gt_row gt_center">$4K</td>
-<td headers="Shock-Magnitude" class="gt_row gt_center">3.62</td></tr>
+<td headers="Shock-Magnitude" class="gt_row gt_center">6.17</td></tr>
+    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Health &amp; Personal Care</td>
+<td headers="Timestamp" class="gt_row gt_center">2026 Feb</td>
+<td headers="Actual-Sales" class="gt_row gt_center">$35K</td>
+<td headers="STL-Remainder" class="gt_row gt_center">−$3K</td>
+<td headers="Shock-Magnitude" class="gt_row gt_center">−4.90</td></tr>
+    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Health &amp; Personal Care</td>
+<td headers="Timestamp" class="gt_row gt_center">2020 May</td>
+<td headers="Actual-Sales" class="gt_row gt_center">$26K</td>
+<td headers="STL-Remainder" class="gt_row gt_center">−$3K</td>
+<td headers="Shock-Magnitude" class="gt_row gt_center">−4.40</td></tr>
+    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Macro Retail Total (Combined)</td>
+<td headers="Timestamp" class="gt_row gt_center">2020 Apr</td>
+<td headers="Actual-Sales" class="gt_row gt_center">$64K</td>
+<td headers="STL-Remainder" class="gt_row gt_center">−$16K</td>
+<td headers="Shock-Magnitude" class="gt_row gt_center">−7.09</td></tr>
+    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Macro Retail Total (Combined)</td>
+<td headers="Timestamp" class="gt_row gt_center">2021 Feb</td>
+<td headers="Actual-Sales" class="gt_row gt_center">$72K</td>
+<td headers="STL-Remainder" class="gt_row gt_center">−$9K</td>
+<td headers="Shock-Magnitude" class="gt_row gt_center">−3.86</td></tr>
+    <tr><td headers="Retail-Vertical" class="gt_row gt_left">Macro Retail Total (Combined)</td>
+<td headers="Timestamp" class="gt_row gt_center">2026 Feb</td>
+<td headers="Actual-Sales" class="gt_row gt_center">$90K</td>
+<td headers="STL-Remainder" class="gt_row gt_center">−$9K</td>
+<td headers="Shock-Magnitude" class="gt_row gt_center">−3.75</td></tr>
   </tbody>
   
 </table>
 </div>
+<p><strong>Flagged Outlier Summary by Vertical:</strong></p>
+<ul>
+<li><strong>Building &amp; Garden Supplies:</strong> Flagged months
+include <strong>Apr 2021</strong> (<span class="math inline">\(z =
++3.58\)</span>), <strong>Mar 2021</strong> (<span class="math inline">\(z = +3.26\)</span>), and <strong>May 2023</strong>
+(<span class="math inline">\(z = +3.18\)</span>), alongside <strong>Feb
+2021</strong> (<span class="math inline">\(z = -3.07\)</span>) and
+<strong>May 1992</strong> (<span class="math inline">\(z =
+-3.00\)</span>), reflecting the pandemic-era home-improvement boom.</li>
+<li><strong>Clothing &amp; Accessories:</strong> Flagged months center
+on the Spring 2020 lockdown collapse—<strong>Apr 2020</strong> (<span class="math inline">\(z = -10.60\)</span>), <strong>May 2020</strong>
+(<span class="math inline">\(z = -6.58\)</span>), and <strong>Mar
+2020</strong> (<span class="math inline">\(z = -4.51\)</span>)—plus
+pre-pandemic peaks in <strong>Feb 2020</strong> (<span class="math inline">\(z = +3.64\)</span>) and <strong>Dec 2019</strong>
+(<span class="math inline">\(z = +3.62\)</span>).</li>
+<li><strong>Health &amp; Personal Care:</strong> Flagged months include
+<strong>Dec 2025</strong> (<span class="math inline">\(z =
++6.17\)</span>), <strong>Feb 2026</strong> (<span class="math inline">\(z = -4.90\)</span>), <strong>May 2020</strong>
+(<span class="math inline">\(z = -4.40\)</span>), <strong>Jan
+2026</strong> (<span class="math inline">\(z = -4.28\)</span>),
+<strong>Apr 2020</strong> (<span class="math inline">\(z =
+-4.26\)</span>), <strong>Oct 2025</strong> (<span class="math inline">\(z = +4.14\)</span>), and <strong>Mar 2020</strong>
+(<span class="math inline">\(z = +3.04\)</span> initial
+stockpiling).</li>
+<li><strong>Macro Retail Composite:</strong> Flagged months mirror the
+aggregate pandemic contraction (<strong>Apr 2020</strong>, <span class="math inline">\(z = -7.09\)</span>; <strong>May 2020</strong>,
+<span class="math inline">\(z = -3.46\)</span>) alongside
+winter/early-spring calendar and weather swings (<strong>Feb
+2021</strong>, <span class="math inline">\(z = -3.86\)</span>;
+<strong>Feb 2026</strong>, <span class="math inline">\(z =
+-3.75\)</span>; <strong>Mar 2021</strong>, <span class="math inline">\(z
+= +3.37\)</span>).</li>
+</ul>
 </div>
 <div id="classical-moving-average-smoothing-2-times-12-ma" class="section level2" number="4.4">
 <h2><span class="header-section-number">4.4</span> Classical Moving
@@ -3710,20 +3785,20 @@ diff_summary |&gt;
     title = &quot;Stationarity &amp; Differencing Diagnostic Tests&quot;,
     subtitle = &quot;Unit root evaluation: nsdiffs, ndiffs, and KPSS tests across retail verticals&quot;
   )</code></pre>
-<div id="ycikeyrsgk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#ycikeyrsgk table {
+<div id="icaytewfmz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#icaytewfmz table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#ycikeyrsgk thead, #ycikeyrsgk tbody, #ycikeyrsgk tfoot, #ycikeyrsgk tr, #ycikeyrsgk td, #ycikeyrsgk th {
+#icaytewfmz thead, #icaytewfmz tbody, #icaytewfmz tfoot, #icaytewfmz tr, #icaytewfmz td, #icaytewfmz th {
 border-style: none;
 }
-#ycikeyrsgk p {
+#icaytewfmz p {
 margin: 0;
 padding: 0;
 }
-#ycikeyrsgk .gt_table {
+#icaytewfmz .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -3748,11 +3823,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_caption {
+#icaytewfmz .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#ycikeyrsgk .gt_title {
+#icaytewfmz .gt_title {
 color: #333333;
 font-size: 13pt;
 font-weight: initial;
@@ -3763,7 +3838,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#ycikeyrsgk .gt_subtitle {
+#icaytewfmz .gt_subtitle {
 color: #333333;
 font-size: 10pt;
 font-weight: initial;
@@ -3774,7 +3849,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#ycikeyrsgk .gt_heading {
+#icaytewfmz .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -3785,12 +3860,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_bottom_border {
+#icaytewfmz .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_col_headings {
+#icaytewfmz .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -3804,7 +3879,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_col_heading {
+#icaytewfmz .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3823,7 +3898,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#ycikeyrsgk .gt_column_spanner_outer {
+#icaytewfmz .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3834,13 +3909,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#ycikeyrsgk .gt_column_spanner_outer:first-child {
+#icaytewfmz .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#ycikeyrsgk .gt_column_spanner_outer:last-child {
+#icaytewfmz .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#ycikeyrsgk .gt_column_spanner {
+#icaytewfmz .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -3851,10 +3926,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#ycikeyrsgk .gt_spanner_row {
+#icaytewfmz .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#ycikeyrsgk .gt_group_heading {
+#icaytewfmz .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3879,7 +3954,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#ycikeyrsgk .gt_empty_group_heading {
+#icaytewfmz .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -3893,13 +3968,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#ycikeyrsgk .gt_from_md > :first-child {
+#icaytewfmz .gt_from_md > :first-child {
 margin-top: 0;
 }
-#ycikeyrsgk .gt_from_md > :last-child {
+#icaytewfmz .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#ycikeyrsgk .gt_row {
+#icaytewfmz .gt_row {
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
@@ -3917,7 +3992,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#ycikeyrsgk .gt_stub {
+#icaytewfmz .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3929,7 +4004,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ycikeyrsgk .gt_stub_row_group {
+#icaytewfmz .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -3942,13 +4017,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#ycikeyrsgk .gt_row_group_first td {
+#icaytewfmz .gt_row_group_first td {
 border-top-width: 2px;
 }
-#ycikeyrsgk .gt_row_group_first th {
+#icaytewfmz .gt_row_group_first th {
 border-top-width: 2px;
 }
-#ycikeyrsgk .gt_summary_row {
+#icaytewfmz .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -3957,14 +4032,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ycikeyrsgk .gt_first_summary_row {
+#icaytewfmz .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_first_summary_row.thick {
+#icaytewfmz .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#ycikeyrsgk .gt_last_summary_row {
+#icaytewfmz .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3973,7 +4048,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_grand_summary_row {
+#icaytewfmz .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -3982,7 +4057,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ycikeyrsgk .gt_first_grand_summary_row {
+#icaytewfmz .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -3991,7 +4066,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_last_grand_summary_row_top {
+#icaytewfmz .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4000,10 +4075,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_striped {
+#icaytewfmz .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#ycikeyrsgk .gt_table_body {
+#icaytewfmz .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4011,7 +4086,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_footnotes {
+#icaytewfmz .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4024,7 +4099,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_footnote {
+#icaytewfmz .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -4032,7 +4107,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ycikeyrsgk .gt_sourcenotes {
+#icaytewfmz .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4045,64 +4120,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#ycikeyrsgk .gt_sourcenote {
+#icaytewfmz .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ycikeyrsgk .gt_left {
+#icaytewfmz .gt_left {
 text-align: left;
 }
-#ycikeyrsgk .gt_center {
+#icaytewfmz .gt_center {
 text-align: center;
 }
-#ycikeyrsgk .gt_right {
+#icaytewfmz .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#ycikeyrsgk .gt_font_normal {
+#icaytewfmz .gt_font_normal {
 font-weight: normal;
 }
-#ycikeyrsgk .gt_font_bold {
+#icaytewfmz .gt_font_bold {
 font-weight: bold;
 }
-#ycikeyrsgk .gt_font_italic {
+#icaytewfmz .gt_font_italic {
 font-style: italic;
 }
-#ycikeyrsgk .gt_super {
+#icaytewfmz .gt_super {
 font-size: 65%;
 }
-#ycikeyrsgk .gt_footnote_marks {
+#icaytewfmz .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#ycikeyrsgk .gt_asterisk {
+#icaytewfmz .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#ycikeyrsgk .gt_indent_1 {
+#icaytewfmz .gt_indent_1 {
 text-indent: 5px;
 }
-#ycikeyrsgk .gt_indent_2 {
+#icaytewfmz .gt_indent_2 {
 text-indent: 10px;
 }
-#ycikeyrsgk .gt_indent_3 {
+#icaytewfmz .gt_indent_3 {
 text-indent: 15px;
 }
-#ycikeyrsgk .gt_indent_4 {
+#icaytewfmz .gt_indent_4 {
 text-indent: 20px;
 }
-#ycikeyrsgk .gt_indent_5 {
+#icaytewfmz .gt_indent_5 {
 text-indent: 25px;
 }
-#ycikeyrsgk .katex-display {
+#icaytewfmz .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#ycikeyrsgk div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#icaytewfmz div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -4200,20 +4275,20 @@ tibble(
     subtitle = &quot;Evaluating KPSS unit-root test across differencing stages&quot;,
     digits = 2
   )</code></pre>
-<div id="yhnuacbkka" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#yhnuacbkka table {
+<div id="hiakhbracm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#hiakhbracm table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#yhnuacbkka thead, #yhnuacbkka tbody, #yhnuacbkka tfoot, #yhnuacbkka tr, #yhnuacbkka td, #yhnuacbkka th {
+#hiakhbracm thead, #hiakhbracm tbody, #hiakhbracm tfoot, #hiakhbracm tr, #hiakhbracm td, #hiakhbracm th {
 border-style: none;
 }
-#yhnuacbkka p {
+#hiakhbracm p {
 margin: 0;
 padding: 0;
 }
-#yhnuacbkka .gt_table {
+#hiakhbracm .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -4238,11 +4313,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#yhnuacbkka .gt_caption {
+#hiakhbracm .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#yhnuacbkka .gt_title {
+#hiakhbracm .gt_title {
 color: #333333;
 font-size: 13pt;
 font-weight: initial;
@@ -4253,7 +4328,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#yhnuacbkka .gt_subtitle {
+#hiakhbracm .gt_subtitle {
 color: #333333;
 font-size: 10pt;
 font-weight: initial;
@@ -4264,7 +4339,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#yhnuacbkka .gt_heading {
+#hiakhbracm .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -4275,12 +4350,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#yhnuacbkka .gt_bottom_border {
+#hiakhbracm .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#yhnuacbkka .gt_col_headings {
+#hiakhbracm .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4294,7 +4369,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#yhnuacbkka .gt_col_heading {
+#hiakhbracm .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4313,7 +4388,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#yhnuacbkka .gt_column_spanner_outer {
+#hiakhbracm .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4324,13 +4399,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#yhnuacbkka .gt_column_spanner_outer:first-child {
+#hiakhbracm .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#yhnuacbkka .gt_column_spanner_outer:last-child {
+#hiakhbracm .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#yhnuacbkka .gt_column_spanner {
+#hiakhbracm .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -4341,10 +4416,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#yhnuacbkka .gt_spanner_row {
+#hiakhbracm .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#yhnuacbkka .gt_group_heading {
+#hiakhbracm .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4369,7 +4444,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#yhnuacbkka .gt_empty_group_heading {
+#hiakhbracm .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -4383,13 +4458,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#yhnuacbkka .gt_from_md > :first-child {
+#hiakhbracm .gt_from_md > :first-child {
 margin-top: 0;
 }
-#yhnuacbkka .gt_from_md > :last-child {
+#hiakhbracm .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#yhnuacbkka .gt_row {
+#hiakhbracm .gt_row {
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
@@ -4407,7 +4482,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#yhnuacbkka .gt_stub {
+#hiakhbracm .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4419,7 +4494,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#yhnuacbkka .gt_stub_row_group {
+#hiakhbracm .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4432,13 +4507,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#yhnuacbkka .gt_row_group_first td {
+#hiakhbracm .gt_row_group_first td {
 border-top-width: 2px;
 }
-#yhnuacbkka .gt_row_group_first th {
+#hiakhbracm .gt_row_group_first th {
 border-top-width: 2px;
 }
-#yhnuacbkka .gt_summary_row {
+#hiakhbracm .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4447,14 +4522,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#yhnuacbkka .gt_first_summary_row {
+#hiakhbracm .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#yhnuacbkka .gt_first_summary_row.thick {
+#hiakhbracm .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#yhnuacbkka .gt_last_summary_row {
+#hiakhbracm .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4463,7 +4538,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#yhnuacbkka .gt_grand_summary_row {
+#hiakhbracm .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4472,7 +4547,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#yhnuacbkka .gt_first_grand_summary_row {
+#hiakhbracm .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4481,7 +4556,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#yhnuacbkka .gt_last_grand_summary_row_top {
+#hiakhbracm .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4490,10 +4565,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#yhnuacbkka .gt_striped {
+#hiakhbracm .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#yhnuacbkka .gt_table_body {
+#hiakhbracm .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4501,7 +4576,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#yhnuacbkka .gt_footnotes {
+#hiakhbracm .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4514,7 +4589,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#yhnuacbkka .gt_footnote {
+#hiakhbracm .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -4522,7 +4597,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#yhnuacbkka .gt_sourcenotes {
+#hiakhbracm .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -4535,64 +4610,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#yhnuacbkka .gt_sourcenote {
+#hiakhbracm .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#yhnuacbkka .gt_left {
+#hiakhbracm .gt_left {
 text-align: left;
 }
-#yhnuacbkka .gt_center {
+#hiakhbracm .gt_center {
 text-align: center;
 }
-#yhnuacbkka .gt_right {
+#hiakhbracm .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#yhnuacbkka .gt_font_normal {
+#hiakhbracm .gt_font_normal {
 font-weight: normal;
 }
-#yhnuacbkka .gt_font_bold {
+#hiakhbracm .gt_font_bold {
 font-weight: bold;
 }
-#yhnuacbkka .gt_font_italic {
+#hiakhbracm .gt_font_italic {
 font-style: italic;
 }
-#yhnuacbkka .gt_super {
+#hiakhbracm .gt_super {
 font-size: 65%;
 }
-#yhnuacbkka .gt_footnote_marks {
+#hiakhbracm .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#yhnuacbkka .gt_asterisk {
+#hiakhbracm .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#yhnuacbkka .gt_indent_1 {
+#hiakhbracm .gt_indent_1 {
 text-indent: 5px;
 }
-#yhnuacbkka .gt_indent_2 {
+#hiakhbracm .gt_indent_2 {
 text-indent: 10px;
 }
-#yhnuacbkka .gt_indent_3 {
+#hiakhbracm .gt_indent_3 {
 text-indent: 15px;
 }
-#yhnuacbkka .gt_indent_4 {
+#hiakhbracm .gt_indent_4 {
 text-indent: 20px;
 }
-#yhnuacbkka .gt_indent_5 {
+#hiakhbracm .gt_indent_5 {
 text-indent: 25px;
 }
-#yhnuacbkka .katex-display {
+#hiakhbracm .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#yhnuacbkka div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#hiakhbracm div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -4721,20 +4796,20 @@ baseline_accuracy |&gt;
     subtitle = &quot;2024–2026 Holdout Window (Nominal Sales, Millions USD)&quot;,
     digits = 2
   )</code></pre>
-<div id="mktocpggfm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#mktocpggfm table {
+<div id="dxkauwtvhq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#dxkauwtvhq table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#mktocpggfm thead, #mktocpggfm tbody, #mktocpggfm tfoot, #mktocpggfm tr, #mktocpggfm td, #mktocpggfm th {
+#dxkauwtvhq thead, #dxkauwtvhq tbody, #dxkauwtvhq tfoot, #dxkauwtvhq tr, #dxkauwtvhq td, #dxkauwtvhq th {
 border-style: none;
 }
-#mktocpggfm p {
+#dxkauwtvhq p {
 margin: 0;
 padding: 0;
 }
-#mktocpggfm .gt_table {
+#dxkauwtvhq .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -4759,11 +4834,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#mktocpggfm .gt_caption {
+#dxkauwtvhq .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#mktocpggfm .gt_title {
+#dxkauwtvhq .gt_title {
 color: #333333;
 font-size: 13pt;
 font-weight: initial;
@@ -4774,7 +4849,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#mktocpggfm .gt_subtitle {
+#dxkauwtvhq .gt_subtitle {
 color: #333333;
 font-size: 10pt;
 font-weight: initial;
@@ -4785,7 +4860,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#mktocpggfm .gt_heading {
+#dxkauwtvhq .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -4796,12 +4871,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#mktocpggfm .gt_bottom_border {
+#dxkauwtvhq .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#mktocpggfm .gt_col_headings {
+#dxkauwtvhq .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4815,7 +4890,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#mktocpggfm .gt_col_heading {
+#dxkauwtvhq .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4834,7 +4909,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#mktocpggfm .gt_column_spanner_outer {
+#dxkauwtvhq .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4845,13 +4920,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#mktocpggfm .gt_column_spanner_outer:first-child {
+#dxkauwtvhq .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#mktocpggfm .gt_column_spanner_outer:last-child {
+#dxkauwtvhq .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#mktocpggfm .gt_column_spanner {
+#dxkauwtvhq .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -4862,10 +4937,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#mktocpggfm .gt_spanner_row {
+#dxkauwtvhq .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#mktocpggfm .gt_group_heading {
+#dxkauwtvhq .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4890,7 +4965,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#mktocpggfm .gt_empty_group_heading {
+#dxkauwtvhq .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -4904,13 +4979,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#mktocpggfm .gt_from_md > :first-child {
+#dxkauwtvhq .gt_from_md > :first-child {
 margin-top: 0;
 }
-#mktocpggfm .gt_from_md > :last-child {
+#dxkauwtvhq .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#mktocpggfm .gt_row {
+#dxkauwtvhq .gt_row {
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
@@ -4928,7 +5003,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#mktocpggfm .gt_stub {
+#dxkauwtvhq .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4940,7 +5015,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mktocpggfm .gt_stub_row_group {
+#dxkauwtvhq .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4953,13 +5028,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#mktocpggfm .gt_row_group_first td {
+#dxkauwtvhq .gt_row_group_first td {
 border-top-width: 2px;
 }
-#mktocpggfm .gt_row_group_first th {
+#dxkauwtvhq .gt_row_group_first th {
 border-top-width: 2px;
 }
-#mktocpggfm .gt_summary_row {
+#dxkauwtvhq .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4968,14 +5043,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mktocpggfm .gt_first_summary_row {
+#dxkauwtvhq .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#mktocpggfm .gt_first_summary_row.thick {
+#dxkauwtvhq .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#mktocpggfm .gt_last_summary_row {
+#dxkauwtvhq .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -4984,7 +5059,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#mktocpggfm .gt_grand_summary_row {
+#dxkauwtvhq .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -4993,7 +5068,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mktocpggfm .gt_first_grand_summary_row {
+#dxkauwtvhq .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5002,7 +5077,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#mktocpggfm .gt_last_grand_summary_row_top {
+#dxkauwtvhq .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5011,10 +5086,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#mktocpggfm .gt_striped {
+#dxkauwtvhq .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#mktocpggfm .gt_table_body {
+#dxkauwtvhq .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -5022,7 +5097,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#mktocpggfm .gt_footnotes {
+#dxkauwtvhq .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -5035,7 +5110,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#mktocpggfm .gt_footnote {
+#dxkauwtvhq .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -5043,7 +5118,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mktocpggfm .gt_sourcenotes {
+#dxkauwtvhq .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -5056,64 +5131,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#mktocpggfm .gt_sourcenote {
+#dxkauwtvhq .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#mktocpggfm .gt_left {
+#dxkauwtvhq .gt_left {
 text-align: left;
 }
-#mktocpggfm .gt_center {
+#dxkauwtvhq .gt_center {
 text-align: center;
 }
-#mktocpggfm .gt_right {
+#dxkauwtvhq .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#mktocpggfm .gt_font_normal {
+#dxkauwtvhq .gt_font_normal {
 font-weight: normal;
 }
-#mktocpggfm .gt_font_bold {
+#dxkauwtvhq .gt_font_bold {
 font-weight: bold;
 }
-#mktocpggfm .gt_font_italic {
+#dxkauwtvhq .gt_font_italic {
 font-style: italic;
 }
-#mktocpggfm .gt_super {
+#dxkauwtvhq .gt_super {
 font-size: 65%;
 }
-#mktocpggfm .gt_footnote_marks {
+#dxkauwtvhq .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#mktocpggfm .gt_asterisk {
+#dxkauwtvhq .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#mktocpggfm .gt_indent_1 {
+#dxkauwtvhq .gt_indent_1 {
 text-indent: 5px;
 }
-#mktocpggfm .gt_indent_2 {
+#dxkauwtvhq .gt_indent_2 {
 text-indent: 10px;
 }
-#mktocpggfm .gt_indent_3 {
+#dxkauwtvhq .gt_indent_3 {
 text-indent: 15px;
 }
-#mktocpggfm .gt_indent_4 {
+#dxkauwtvhq .gt_indent_4 {
 text-indent: 20px;
 }
-#mktocpggfm .gt_indent_5 {
+#dxkauwtvhq .gt_indent_5 {
 text-indent: 25px;
 }
-#mktocpggfm .katex-display {
+#dxkauwtvhq .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#mktocpggfm div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#dxkauwtvhq div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -9800,9 +9875,12 @@ confidence, highly correlated with discretionary retail spending.</li>
 </ol>
 <hr />
 </div>
-<div id="scholarly-references-apa-7" class="section level1" number="9">
-<h1><span class="header-section-number">9</span> Scholarly References
-(APA 7)</h1>
+<div id="scholarly-data-references-apa-7" class="section level1" number="9">
+<h1><span class="header-section-number">9</span> Scholarly &amp; Data
+References (APA 7)</h1>
+<div id="academic-methodological-literature" class="section level3" number="9.0.1">
+<h3><span class="header-section-number">9.0.1</span> Academic &amp;
+Methodological Literature</h3>
 <ul>
 <li><strong>Fildes, R., Ma, S., &amp; Kolassa, S. (2022).</strong>
 Retail forecasting: Research and practice. <em>International Journal of
@@ -9815,6 +9893,30 @@ Melbourne, Australia. <a href="https://otexts.com/fpp3/" class="uri">https://ote
 conclusions. <em>International Journal of Forecasting</em>, 38(4),
 1346–1364. <a href="https://doi.org/10.1016/j.ijforecast.2021.11.013" class="uri">https://doi.org/10.1016/j.ijforecast.2021.11.013</a></li>
 </ul>
+</div>
+<div id="primary-data-sources-methodology" class="section level3" number="9.0.2">
+<h3><span class="header-section-number">9.0.2</span> Primary Data
+Sources &amp; Methodology</h3>
+<ul>
+<li><strong>U.S. Bureau of Labor Statistics. (2026).</strong>
+<em>Consumer Price Index for All Urban Consumers: All Items in U.S. City
+Average [CPIAUCNS]</em>. Retrieved from FRED, Federal Reserve Bank of
+St. Louis: <a href="https://fred.stlouisfed.org/series/CPIAUCNS" class="uri">https://fred.stlouisfed.org/series/CPIAUCNS</a></li>
+<li><strong>U.S. Census Bureau. (2026a).</strong> <em>Monthly Retail
+Trade Survey (MRTS): Methodology and Revision Policy</em>. U.S.
+Department of Commerce. <a href="https://www.census.gov/retail/mrts/how_surveys_are_collected.html" class="uri">https://www.census.gov/retail/mrts/how_surveys_are_collected.html</a></li>
+<li><strong>U.S. Census Bureau. (2026b).</strong> <em>Retail Sales:
+Building Material and Garden Equipment and Supplies Dealers
+[MRTSSM444USN]</em>. Retrieved from FRED, Federal Reserve Bank of
+St. Louis: <a href="https://fred.stlouisfed.org/series/MRTSSM444USN" class="uri">https://fred.stlouisfed.org/series/MRTSSM444USN</a></li>
+<li><strong>U.S. Census Bureau. (2026c).</strong> <em>Retail Sales:
+Health and Personal Care Stores [MRTSSM446USN]</em>. Retrieved from
+FRED, Federal Reserve Bank of St. Louis: <a href="https://fred.stlouisfed.org/series/MRTSSM446USN" class="uri">https://fred.stlouisfed.org/series/MRTSSM446USN</a></li>
+<li><strong>U.S. Census Bureau. (2026d).</strong> <em>Retail Sales:
+Clothing and Clothing Accessories Stores [MRTSSM448USN]</em>. Retrieved
+from FRED, Federal Reserve Bank of St. Louis: <a href="https://fred.stlouisfed.org/series/MRTSSM448USN" class="uri">https://fred.stlouisfed.org/series/MRTSSM448USN</a></li>
+</ul>
+</div>
 </div>
 
 

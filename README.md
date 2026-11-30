@@ -101,9 +101,9 @@ Based on our team agreements and the project tracking matrix, the workflow is pa
 | **8. COVID Outliers & Intervention Analysis** | `ads506_retail_sales_analysis.Rmd` (Sec 5.6) | Outlier evaluation (Raw vs. Intervention Dummy vs. Imputation, FPP3 Ch. 13.9) | **Jordan** | Completed |
 | **9. Rolling-Origin Cross-Validation (TSCV)** | `ads506_retail_sales_analysis.Rmd` (Sec 5.7) | Rolling-origin cross-validation (`stretch_tsibble()`), horizon error progression, champion model selection | **Jordan** | Completed |
 | **10. Production 2026–2028 Forecasts** | `ads506_retail_sales_analysis.Rmd` (Sec 5.7) | Refit on full 1992–2026 dataset, 24-month horizon projection with 80% & 95% PIs, annual volume table | **Jordan** | Completed |
-| **11. Interactive Shiny Dashboard** | `app.R` | `shiny`, `bslib`, `fpp3`, `ggplot2`, scenario exploration & forecast viewer | **Jordan** | Completed |
-| **12. Executive Data Story (Deliverable 1)** | Slide Deck & MP4 Video Presentation | 8–10 minute executive presentation (Context-Conflict-Resolution), non-technical visuals | **All** | Upcoming (Mod 6) |
-| **13. Technical Written Report (Deliverable 2)** | Final PDF / Quarto Document | Formal paper in APA 7 format | **All** | Upcoming (Mod 7) |
+| **11. Interactive Shiny Dashboard** | `app.R` & `about.md` | `shiny`, `bslib`, `fpp3`, `gt`, `DT`, live deployed app ([shinyapps.io](https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/)) | **Jordan** | Completed |
+| **12. Executive Data Story (Deliverable 1)** | `ADS506_Group8_DataStory_Presentation.pptx` & Video | 8–10 minute executive presentation (Context-Conflict-Resolution), non-technical visuals | **All** | In Progress (Mod 6) |
+| **13. Technical Written Report (Deliverable 2)** | Final PDF / Word Document | Formal paper in APA 7 format | **All** | Upcoming (Mod 7) |
 
 ------------------------------------------------------------------------
 
@@ -111,12 +111,15 @@ Based on our team agreements and the project tracking matrix, the workflow is pa
 
 ``` text
 ADS-506-Final-Project/
-├── README.md                          # Central project documentation & team guide
-├── ads506_retail_sales_analysis.Rmd   # Master R Markdown analysis (Ingestion, EDA, Decomposition, Models)
-├── app.R                              # Interactive Shiny Dashboard application
+├── README.md                                  # Central project documentation & team guide
+├── ads506_retail_sales_analysis.Rmd           # Master R Markdown analysis (Ingestion, EDA, Decomposition, Models)
+├── ads506_retail_sales_analysis.html          # Rendered interactive HTML technical report
+├── app.R                                      # Interactive Shiny Dashboard application
+├── about.md                                   # Methodology, citations & evaluation notes rendered in Shiny About tab
+├── ADS506_Group8_DataStory_Presentation.pptx  # Executive Data Story presentation deck (Deliverable 1)
 ├── data/
-│   └── retail_data_clean.csv          # Processed tidy dataset (All verticals + Macro + CPI)
-└── .gitignore                         # Standard R & RStudio ignore rules
+│   └── retail_data_clean.csv                  # Processed tidy dataset (All verticals + Macro + CPI)
+└── .gitignore                                 # Standard R & RStudio ignore rules
 ```
 
 ------------------------------------------------------------------------
@@ -125,10 +128,10 @@ ADS-506-Final-Project/
 
 ### Prerequisites
 
-Make sure R (\>= 4.2) and the tidyverts package suite are installed:
+Make sure R (\>= 4.2) and the required packages are installed:
 
 ``` r
-install.packages(c("tidyverse", "fpp3", "scales", "zoo", "shiny", "bslib"))
+install.packages(c("tidyverse", "fpp3", "urca", "gt", "scales", "zoo", "patchwork", "markdown", "DT", "shiny", "bslib"))
 ```
 
 ### 1. Running the Master Analysis
@@ -139,11 +142,19 @@ Open `ads506_retail_sales_analysis.Rmd` in RStudio or run in terminal:
 rmarkdown::render("ads506_retail_sales_analysis.Rmd")
 ```
 
-This executes: 1. Automated ingestion of all 3 MRTS series and CPI from FRED. 2. Missing value check and linear interpolation of October 2025 CPI. 3. Creation of the aggregate Macro Retail series and CPI deflation. 4. Export to `data/retail_data_clean.csv`. 5. Visualizations: time series trends, seasonal plots, and STL decomposition. 6. Benchmark model training (SNAIVE, Drift, Mean) and test set evaluation (RMSE, MAE, MAPE, MASE).
+This executes:
+1. Automated ingestion of all 3 Not Seasonally Adjusted (NSA) MRTS series and CPI from FRED.
+2. Missing value check and linear interpolation of October 2025 CPI.
+3. Creation of the aggregate Macro Retail series, CPI deflation, and trading-day calendar regressors.
+4. Export to `data/retail_data_clean.csv`.
+5. Visualizations, STL decomposition, stationarity/differencing tests, and outlier screening.
+6. Multi-family model estimation (Baselines, ETS, TSLM, ARIMA, ARIMAX, Fourier DHR, Ensembles), 13-fold rolling-origin cross-validation, formal benchmark comparison, and 24-month production forecasts.
 
 ### 2. Launching the Interactive Shiny App
 
-Run in R or RStudio:
+* **Live Hosted App:** <https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/>
+
+Or run locally in R / RStudio:
 
 ``` r
 shiny::runApp("app.R")
@@ -156,11 +167,11 @@ Rscript -e "shiny::runApp('app.R', port = 8080)"
 ```
 
 Features available in the Shiny Dashboard:
-* Switch between **Macro Retail Composite** and individual verticals (Health, Clothing, Building).
-* Toggle between **Nominal Dollar Sales** and **Real (Inflation-Adjusted) Sales**.
-* Inspect **STL Decomposition**, **Seasonal Profiles**, and **Subseries Plots**.
-* Generate **Baseline and Candidate Model Forecasts with 80%/95% Prediction Intervals** for up to 36 months forward.
-* Review the **Benchmark Scorecard** comparing Champion specifications against baseline heuristics.
+* Switch between **Building & Garden Supplies**, **Clothing & Accessories**, **Health & Personal Care**, and **Macro Retail Total (Combined)**.
+* Toggle between **Nominal Dollar Sales** and **Real (CPI-Deflated) Purchasing Volume**.
+* Inspect **STL Decomposition**, **Seasonal Signatures**, and **Stationarity / Differencing Diagnostics**.
+* Dynamically run **Validation Backtesting** (configurable holdout horizons: 6–36 months) and compare **TSLM**, **ETS**, **Seasonal ARIMA**, and **Equal-Weighted Ensemble** accuracy (RMSE, MAE, MAPE, MASE).
+* Generate **Comparative Forward Forecasts** with 80%/95% prediction intervals and review full mathematical formulations & data provenance in the **About** tab (`about.md`).
 
 ------------------------------------------------------------------------
 
@@ -187,4 +198,20 @@ To evaluate candidate models across economic regimes without survivorship bias, 
 2. **Calendar Effect Sensitivity ($400M–$800M Monthly Swing):** Trading-day composition (the number of Mondays through Sundays in a given month) drives hundreds of millions of dollars in monthly sales variation. Adjusting for trading days cuts cross-validation error by up to 45% in Health & Personal Care and removes artificial trend artifacts.
 3. **Outlier Treatment (FPP3 Ch. 13.9):** In Clothing retail, the -80% April 2020 lockdown shock severely degrades naive ARIMA models. Modeling COVID via intervention indicator dummies preserves historical variance while preventing pandemic distortions from biasing future forecast trajectories.
 4. **Ensemble Risk Mitigation:** Multi-family model averaging (combining multiplicative ETS with log-ARIMAX) consistently delivers the lowest variance and highest stability across changing macroeconomic environments, proving the classic M-competition principle.
+
+------------------------------------------------------------------------
+
+## 📚 Primary Data Citations (APA 7)
+
+* **U.S. Bureau of Labor Statistics. (2026).** *Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/CPIAUCNS>
+* **U.S. Census Bureau. (2026a).** *Monthly Retail Trade Survey (MRTS): Methodology and Revision Policy*. U.S. Department of Commerce. <https://www.census.gov/retail/mrts/how_surveys_are_collected.html>
+* **U.S. Census Bureau. (2026b).** *Retail Sales: Building Material and Garden Equipment and Supplies Dealers [MRTSSM444USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM444USN>
+* **U.S. Census Bureau. (2026c).** *Retail Sales: Health and Personal Care Stores [MRTSSM446USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM446USN>
+* **U.S. Census Bureau. (2026d).** *Retail Sales: Clothing and Clothing Accessories Stores [MRTSSM448USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM448USN>
+
+------------------------------------------------------------------------
+
+## 🤖 AI Attribution & Disclosure
+
+In accordance with University of San Diego ADS-506 academic integrity guidelines, generative AI coding and writing assistants were utilized during this project to assist with R code refactoring, `tidyverts` pipeline debugging, `gt`/`ggplot2` visualization formatting, Shiny UI scaffolding, and documentation editing. All econometric modeling decisions, cross-validation designs, statistical interpretations, and final empirical conclusions were directed, executed, and validated by Group 8 (Mia Arnold, Jordan Blackman, and Ramin Fazli).
 

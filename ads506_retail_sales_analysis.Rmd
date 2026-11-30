@@ -14,6 +14,11 @@ output:
 ---
 
 ```{r setup, include=FALSE}
+# AI Attribution & Disclosure:
+# Generative AI assistance (Gemini / Claude-class LLM tooling) was used to assist
+# with R code refactoring, tidyverts pipeline debugging, gt/ggplot2 formatting,
+# and documentation drafting. All econometric modeling decisions, diagnostic
+# evaluations, and final empirical interpretations were authored and verified by Group 8.
 knitr::opts_chunk$set(
   echo = TRUE,
   warning = FALSE,
@@ -26,18 +31,20 @@ knitr::opts_chunk$set(
 
 # Project Overview & Objectives
 
-In applied retail forecasting, supply chain planners must constantly balance inventory availability with carrying costs. Retail demand is characterized by pronounced annual seasonality, holiday promotional spikes, and macroeconomic sensitivity.
+In applied retail forecasting, inventory planners, store managers, and purchasing teams must constantly balance product availability against carrying costs across a **24-month operational planning horizon** (September 2026 – August 2028). Retail forecasts inform staffing, purchasing, and inventory allocation rather than setting prices directly. Forecast errors carry asymmetric operational costs: over-forecasting ties up working capital and drives markdowns, while under-forecasting causes stockouts and lost sales during peak holiday and spring selling windows.
 
-This project investigates monthly sales data from the **U.S. Census Bureau Monthly Retail Trade Survey (MRTS)** via the Federal Reserve Bank of St. Louis (FRED) spanning **January 1992 through August 2026** (\>416 continuous months).
+Our **model success criterion** is to outperform the Seasonal Naïve benchmark on out-of-sample RMSE and MASE across both 13-fold rolling-origin cross-validation ($h = 1 \dots 12$) and the 32-month holdout test split (January 2024 – August 2026), targeting Mean Absolute Scaled Error ($\text{MASE} < 1.0$) relative to historical seasonal variation.
 
-We analyze and forecast across three distinct retail verticals and one aggregated macro composite:
+This project investigates monthly sales data from the **U.S. Census Bureau Monthly Retail Trade Survey (MRTS)** via the Federal Reserve Bank of St. Louis (FRED) spanning **January 1992 through August 2026** (416 continuous months). We analyze and forecast across three distinct retail verticals and one aggregated macro composite:
 
-1.  **Defensive / Essential Staple:** *Health & Personal Care Stores* (`MRTSSM446USN` - NAICS 446)
-2.  **Discretionary / Cyclical:** *Clothing & Accessories Stores* (`MRTSSM448USN` - NAICS 448)
-3.  **Housing-Linked / Seasonal:** *Building Material & Garden Equipment Dealers* (`MRTSSM444USN` - NAICS 444)
+1.  **Defensive / Essential Staple:** *Health & Personal Care Stores* ([`MRTSSM446USN`](https://fred.stlouisfed.org/series/MRTSSM446USN) — NAICS 446)
+2.  **Discretionary / Cyclical:** *Clothing & Accessories Stores* ([`MRTSSM448USN`](https://fred.stlouisfed.org/series/MRTSSM448USN) — NAICS 448)
+3.  **Housing-Linked / Seasonal:** *Building Material & Garden Equipment Dealers* ([`MRTSSM444USN`](https://fred.stlouisfed.org/series/MRTSSM444USN) — NAICS 444)
 4.  **Macro Retail Composite:** Aggregate total across all three sectors ($Y_{\text{macro}} = Y_{\text{health}} + Y_{\text{clothing}} + Y_{\text{building}}$).
 
-To control for monetary inflation and evaluate real consumer purchasing volume, we integrate the **Consumer Price Index for All Urban Consumers (`CPIAUCNS`)**.
+To control for monetary inflation and evaluate real consumer purchasing volume, we integrate the **Consumer Price Index for All Urban Consumers ([`CPIAUCNS`](https://fred.stlouisfed.org/series/CPIAUCNS))**. An interactive companion dashboard is also deployed at <https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/>.
+
+> **AI Attribution & Disclosure:** Generative AI coding and writing assistants were utilized during development for R pipeline refactoring, `tidyverts`/`gt` table formatting, and narrative editing. All statistical modeling specifications, cross-validation designs, and analytical conclusions were reviewed, executed, and validated by the authors.
 
 ------------------------------------------------------------------------
 
@@ -125,7 +132,7 @@ format_report_table <- function(df,
 
 ## Automated Data Download from FRED
 
-We retrieve all four monthly series directly from FRED using a reliable curl connection.
+We retrieve all four monthly series directly from FRED using a reliable curl connection. Per **U.S. Census Bureau MRTS methodology**, retail series are published in both Seasonally Adjusted (SA) and Not Seasonally Adjusted (NSA) forms, and advance monthly estimates are subject to subsequent benchmark revisions. This study explicitly uses **Not Seasonally Adjusted (NSA)** series (`MRTSSM446USN`, `MRTSSM448USN`, `MRTSSM444USN`, and `CPIAUCNS`) so that our models capture raw seasonal amplitudes directly.
 
 ```{r ingest-fred}
 # Function to download series from FRED via curl
@@ -452,7 +459,7 @@ To systematically identify outliers and structural disruptions across each retai
 
 1\. **Monthly Seasonal Boxplots:** Evaluating dispersion and identifying extreme observations across the 12 calendar months.
 
-2\. **STL Remainder Outlier Screening:** Identifying extreme irregular innovations ($|z_t| > 3\sigma$) to locate historical economic shocks such as the **March–April 2020 COVID-19 lockdowns** and the **2008 Great Financial Crisis**.
+2\. **STL Remainder Outlier Screening:** Standardizing each series' STL remainder component into $z$-scores ($z_t = (R_t - \bar{R}) / s_R$) and flagging observations with $|z_t| > 3$ (more than 3 standard deviations from the series' mean STL remainder) to locate historical shocks such as the **Spring 2020 COVID-19 lockdowns** and extreme holiday surges.
 
 ```{r outlier-screening, fig.height=8}
 # 1. Monthly Distribution Boxplots (detecting calendar month outliers)
@@ -492,14 +499,23 @@ stl_outliers <- retail_ts |>
   arrange(vertical, desc(abs(`Shock Magnitude`)))
 
 stl_outliers |>
-  head(10) |>
+  group_by(vertical) |>
+  slice_head(n = 3) |>
+  ungroup() |>
   format_report_table(
-    title = "Extreme Remainder Outliers (|z-score| > 3)",
-    subtitle = "Capturing historic structural shocks: COVID-19 pandemic disruptions (Spring 2020) and holiday surges",
+    title = "Top Extreme Remainder Outliers per Vertical (|z-score| > 3)",
+    subtitle = "Showing up to the 3 largest STL remainder shocks flagged in each retail series",
     digits = 2,
     currency_cols = c("Actual Sales", "STL Remainder")
   )
 ```
+
+**Flagged Outlier Summary by Vertical:**
+
+- **Building & Garden Supplies:** Flagged months include **Apr 2021** ($z = +3.58$), **Mar 2021** ($z = +3.26$), and **May 2023** ($z = +3.18$), alongside **Feb 2021** ($z = -3.07$) and **May 1992** ($z = -3.00$), reflecting the pandemic-era home-improvement boom.
+- **Clothing & Accessories:** Flagged months center on the Spring 2020 lockdown collapse—**Apr 2020** ($z = -10.60$), **May 2020** ($z = -6.58$), and **Mar 2020** ($z = -4.51$)—plus pre-pandemic peaks in **Feb 2020** ($z = +3.64$) and **Dec 2019** ($z = +3.62$).
+- **Health & Personal Care:** Flagged months include **Dec 2025** ($z = +6.17$), **Feb 2026** ($z = -4.90$), **May 2020** ($z = -4.40$), **Jan 2026** ($z = -4.28$), **Apr 2020** ($z = -4.26$), **Oct 2025** ($z = +4.14$), and **Mar 2020** ($z = +3.04$ initial stockpiling).
+- **Macro Retail Composite:** Flagged months mirror the aggregate pandemic contraction (**Apr 2020**, $z = -7.09$; **May 2020**, $z = -3.46$) alongside winter/early-spring calendar and weather swings (**Feb 2021**, $z = -3.86$; **Feb 2026**, $z = -3.75$; **Mar 2021**, $z = +3.37$).
 
 ## Classical Moving Average Smoothing ($2 \times 12$-MA)
 
@@ -1774,8 +1790,16 @@ To enhance explanatory power and evaluate dynamic regressions, the following FRE
 
 ------------------------------------------------------------------------
 
-# Scholarly References (APA 7)
+# Scholarly & Data References (APA 7)
 
+### Academic & Methodological Literature
 - **Fildes, R., Ma, S., & Kolassa, S. (2022).** Retail forecasting: Research and practice. *International Journal of Forecasting*, 38(4), 1283–1318. <https://doi.org/10.1016/j.ijforecast.2019.06.004>
 - **Hyndman, R. J., & Athanasopoulos, G. (2021).** *Forecasting: Principles and practice* (3rd ed.). OTexts: Melbourne, Australia. <https://otexts.com/fpp3/>
 - **Makridakis, S., Spiliotis, E., & Assimakopoulos, V. (2022).** M5 accuracy competition: Results, findings, and conclusions. *International Journal of Forecasting*, 38(4), 1346–1364. <https://doi.org/10.1016/j.ijforecast.2021.11.013>
+
+### Primary Data Sources & Methodology
+- **U.S. Bureau of Labor Statistics. (2026).** *Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/CPIAUCNS>
+- **U.S. Census Bureau. (2026a).** *Monthly Retail Trade Survey (MRTS): Methodology and Revision Policy*. U.S. Department of Commerce. <https://www.census.gov/retail/mrts/how_surveys_are_collected.html>
+- **U.S. Census Bureau. (2026b).** *Retail Sales: Building Material and Garden Equipment and Supplies Dealers [MRTSSM444USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM444USN>
+- **U.S. Census Bureau. (2026c).** *Retail Sales: Health and Personal Care Stores [MRTSSM446USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM446USN>
+- **U.S. Census Bureau. (2026d).** *Retail Sales: Clothing and Clothing Accessories Stores [MRTSSM448USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM448USN>

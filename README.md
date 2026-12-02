@@ -23,7 +23,7 @@ This project develops, evaluates, and deploys competing time series forecasting 
 3.  **Housing- & Construction-Linked:** *Building Material and Garden Equipment and Supplies Dealers* (Home improvement, lumber, nursery).
 4.  **Macro Retail Composite:** Aggregate total across all three verticals representing broad consumer retail demand.
 
-Furthermore, this repository establishes an inflation-adjusted framework using the **Consumer Price Index (CPI)** to evaluate real purchasing volume versus nominal price appreciation, benchmarks initial baseline forecasters, and scaffolds subsequent econometric models (ETS, TSLM, Seasonal ARIMA, and ARIMAX dynamic regression).
+Furthermore, this repository establishes an inflation-adjusted framework using the **Consumer Price Index (CPI)** to evaluate real purchasing volume versus nominal price appreciation, benchmarks initial baseline forecasters, and evaluates subsequent econometric models (ETS, TSLM, Seasonal ARIMA, and ARIMAX dynamic regression).
 
 ------------------------------------------------------------------------
 
@@ -52,7 +52,7 @@ All primary series originate from the **U.S. Census Bureau Monthly Retail Trade 
 
 ## 🔮 Recommended Exogenous Datasets for Future ARIMAX Modeling
 
-For upcoming work in **Module 4 (EDA & Feature Engineering)** and **Module 5/6 (Dynamic Regression & ARIMAX)**, the following three macroeconomic datasets from FRED are recommended to explain demand fluctuations:
+To extend explanatory power beyond the current modeling scope, the following macroeconomic datasets from FRED are recommended for future dynamic regression (ARIMAX) extensions:
 
 1.  **Real Disposable Personal Income (`DSPIC96`)**
     - **Source / Frequency:** U.S. Bureau of Economic Analysis (BEA) / Monthly (Billions of Chained 2017 Dollars).
@@ -91,18 +91,18 @@ Based on our team agreements and the project tracking matrix, the workflow is pa
 
 | Workstream / Deliverable | Script / Deliverable File | Methodology & Framework | Lead | Status |
 |:---|:---|:---|:--:|:--:|
-| **1. Data Ingestion & Pipeline** | `ads506_retail_sales_analysis.Rmd` (Sec 2) | Automated FRED download via curl, CPI deflation, imputation check, unified `tsibble` table export | **Jordan** | Completed |
-| **2. Exploratory Data Analysis (EDA)** | `ads506_retail_sales_analysis.Rmd` (Sec 3) | `feasts` (STL Loess, `gg_season`, `gg_subseries`, ACF/PACF diagnostics) | **Jordan** | Completed |
-| **3. Baseline Benchmark Forecasters** | `ads506_retail_sales_analysis.Rmd` (Sec 4.1) | `fable` (Seasonal Naïve, Drift, Mean) with RMSE, MAE, MAPE, MASE | **Mia** | Completed |
-| **4. Exponential Smoothing (ETS)** | `ads506_retail_sales_analysis.Rmd` (Sec 4.2) | `fable::ETS()` state-space models (additive vs multiplicative seasonal structures) | **Mia** | Completed |
-| **5. Time Series Regression (TSLM)** | `ads506_retail_sales_analysis.Rmd` (Sec 4.3) | `fable::TSLM()` deterministic trend + monthly seasonal dummies + CPI price elasticity + COVID intervention | **Mia & Jordan** | Completed |
-| **6. ARIMA & Seasonal ARIMA** | `ads506_retail_sales_analysis.Rmd` (Sec 4.4) | `fable::ARIMA()`, KPSS unit-root tests, differencing, Box-Jenkins diagnostic loop | **Ramin** | Completed |
-| **7. Dynamic Regression & Ensembles** | `ads506_retail_sales_analysis.Rmd` (Sec 4.5) | Dynamic harmonic regression (Fourier), ARIMAX with trading days & COVID dummy, multi-model forecast ensembles | **Ramin** | Completed |
+| **1. Data Ingestion & Pipeline** | `ads506_retail_sales_analysis.Rmd` (Sec 3) | Automated FRED download via curl, CPI deflation, imputation check, unified `tsibble` table export | **Jordan** | Completed |
+| **2. Exploratory Data Analysis (EDA)** | `ads506_retail_sales_analysis.Rmd` (Sec 4) | `feasts` (STL Loess, `gg_season`, `gg_subseries`, outlier screening, KPSS diagnostics) | **Jordan** | Completed |
+| **3. Baseline Benchmark Forecasters** | `ads506_retail_sales_analysis.Rmd` (Sec 5.1) | `fable` (Seasonal Naïve, Drift, Mean) with RMSE, MAE, MAPE, MASE | **Mia** | Completed |
+| **4. Exponential Smoothing (ETS)** | `ads506_retail_sales_analysis.Rmd` (Sec 5.2) | `fable::ETS()` state-space models (additive vs multiplicative seasonal structures) | **Mia** | Completed |
+| **5. Time Series Regression (TSLM)** | `ads506_retail_sales_analysis.Rmd` (Sec 5.3) | `fable::TSLM()` deterministic trend + monthly seasonal dummies + CPI price elasticity + COVID intervention | **Mia & Jordan** | Completed |
+| **6. ARIMA & Seasonal ARIMA** | `ads506_retail_sales_analysis.Rmd` (Sec 5.4) | `fable::ARIMA()`, log-scale KPSS tests, ACF/PACF differencing, Box-Jenkins diagnostic loop | **Ramin** | Completed |
+| **7. Dynamic Regression & Ensembles** | `ads506_retail_sales_analysis.Rmd` (Sec 5.5) | Dynamic harmonic regression (Fourier), ARIMAX with trading days & COVID dummy, multi-model forecast ensembles | **Ramin** | Completed |
 | **8. COVID Outliers & Intervention Analysis** | `ads506_retail_sales_analysis.Rmd` (Sec 5.6) | Outlier evaluation (Raw vs. Intervention Dummy vs. Imputation, FPP3 Ch. 13.9) | **Jordan** | Completed |
 | **9. Rolling-Origin Cross-Validation (TSCV)** | `ads506_retail_sales_analysis.Rmd` (Sec 5.7) | Rolling-origin cross-validation (`stretch_tsibble()`), horizon error progression, champion model selection | **Jordan** | Completed |
 | **10. Production 2026–2028 Forecasts** | `ads506_retail_sales_analysis.Rmd` (Sec 5.7) | Refit on full 1992–2026 dataset, 24-month horizon projection with 80% & 95% PIs, annual volume table | **Jordan** | Completed |
 | **11. Interactive Shiny Dashboard** | `app.R` & `about.md` | `shiny`, `bslib`, `fpp3`, `gt`, `DT`, live deployed app ([shinyapps.io](https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/)) | **Jordan** | Completed |
-| **12. Executive Data Story (Deliverable 1)** | `ADS506_Group8_DataStory_Presentation.pptx` & Video | 8–10 minute executive presentation (Context-Conflict-Resolution), non-technical visuals | **All** | In Progress (Mod 6) |
+| **12. Executive Data Story (Deliverable 1)** | `ADS 506 - Group 8 - Presentation.pdf` & Video | 8–10 minute executive presentation (Context-Conflict-Resolution), non-technical visuals | **All** | Completed |
 | **13. Technical Written Report (Deliverable 2)** | Final PDF / Word Document | Formal paper in APA 7 format | **All** | Upcoming (Mod 7) |
 
 ------------------------------------------------------------------------
@@ -111,15 +111,15 @@ Based on our team agreements and the project tracking matrix, the workflow is pa
 
 ``` text
 ADS-506-Final-Project/
-├── README.md                                  # Central project documentation & team guide
-├── ads506_retail_sales_analysis.Rmd           # Master R Markdown analysis (Ingestion, EDA, Decomposition, Models)
-├── ads506_retail_sales_analysis.html          # Rendered interactive HTML technical report
-├── app.R                                      # Interactive Shiny Dashboard application
-├── about.md                                   # Methodology, citations & evaluation notes rendered in Shiny About tab
-├── ADS506_Group8_DataStory_Presentation.pptx  # Executive Data Story presentation deck (Deliverable 1)
+├── README.md                              # Central project documentation & team guide
+├── ads506_retail_sales_analysis.Rmd       # Master R Markdown analysis (Ingestion, EDA, Decomposition, Models)
+├── ads506_retail_sales_analysis.html      # Rendered interactive HTML technical report
+├── app.R                                  # Interactive Shiny Dashboard application
+├── about.md                               # Methodology, citations & evaluation notes rendered in Shiny About tab
+├── ADS 506 - Group 8 - Presentation.pdf   # Executive Data Story presentation deck (Deliverable 1)
 ├── data/
-│   └── retail_data_clean.csv                  # Processed tidy dataset (All verticals + Macro + CPI)
-└── .gitignore                                 # Standard R & RStudio ignore rules
+│   └── retail_data_clean.csv              # Processed tidy dataset (All verticals + Macro + CPI)
+└── .gitignore                             # Standard R & RStudio ignore rules
 ```
 
 ------------------------------------------------------------------------
@@ -201,8 +201,14 @@ To evaluate candidate models across economic regimes without survivorship bias, 
 
 ------------------------------------------------------------------------
 
-## 📚 Primary Data Citations (APA 7)
+## 📚 Scholarly & Data References (APA 7)
 
+### Academic & Methodological Literature
+* **Fildes, R., Ma, S., & Kolassa, S. (2022).** Retail forecasting: Research and practice. *International Journal of Forecasting*, 38(4), 1283–1318. <https://doi.org/10.1016/j.ijforecast.2019.06.004>
+* **Hyndman, R. J., & Athanasopoulos, G. (2021).** *Forecasting: Principles and practice* (3rd ed.). OTexts: Melbourne, Australia. <https://otexts.com/fpp3/>
+* **Makridakis, S., Spiliotis, E., & Assimakopoulos, V. (2022).** M5 accuracy competition: Results, findings, and conclusions. *International Journal of Forecasting*, 38(4), 1346–1364. <https://doi.org/10.1016/j.ijforecast.2021.11.013>
+
+### Primary Data Sources & Methodology
 * **U.S. Bureau of Labor Statistics. (2026).** *Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/CPIAUCNS>
 * **U.S. Census Bureau. (2026a).** *Monthly Retail Trade Survey (MRTS): Methodology and Revision Policy*. U.S. Department of Commerce. <https://www.census.gov/retail/mrts/how_surveys_are_collected.html>
 * **U.S. Census Bureau. (2026b).** *Retail Sales: Building Material and Garden Equipment and Supplies Dealers [MRTSSM444USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM444USN>

@@ -760,7 +760,7 @@ fc_baseline |>
   scale_y_continuous(labels = dollar_format(suffix = "M")) +
   labs(
     title = "Baseline Benchmark Forecasts vs. Actuals (2024–2026 Test Period)",
-    subtitle = "Seasonal Naïve captures the recurring holiday and spring waves, significantly outperforming Drift",
+    subtitle = "Seasonal Naïve captures recurring holiday and spring waves in seasonal sectors, while Drift tracks Health's upward trend",
     y = "Monthly Sales (Millions USD)",
     x = "Month",
     color = "Model"
@@ -770,7 +770,7 @@ fc_baseline |>
 
 **Baseline Model Commentary:**
 
-- **Seasonal Naïve is the primary hurdle to beat:** Because retail sales are heavily seasonality-dominated (December holiday surges and spring peaks), Seasonal Naïve easily beats the Mean and Drift models across all verticals (e.g., Building RMSE $1,929M vs. Drift $6,982M).
+- **Seasonal Naïve dominates seasonal verticals, while Drift wins on Health's 32-month trend:** Seasonal Naïve decisively beats Mean and Drift across Building (\$2,152.68M vs. Drift \$5,996.09M), Clothing (\$1,666.82M vs. Drift \$14,836.55M), and Macro Retail (\$6,278.81M vs. Drift \$15,146.36M). In **Health & Personal Care**, however, **Drift** (\$2,697.58M) outperforms Seasonal Naïve (\$4,505.14M) over the 32-month holdout because flat year-over-year repeats fail to track Health's steep post-2021 secular growth.
 - **Drift fails structural cycles:** Random walk with drift projects a continuous linear extrapolation of past averages, causing severe divergence during macroeconomic turning points.
 - **Unadjusted baseline standard:** Leaving baselines in raw, untransformed nominal dollars establishes an honest, transparent benchmark for variance-stabilized models.
 
@@ -845,9 +845,9 @@ ets_accuracy |>
 
 **ETS Model Commentary:**
 
-- **Multiplicative seasonal states dominate:** Fitting multiplicative components (`ets_auto_multiplicative` and `ets_mam`) directly to raw dollars achieves the lowest test RMSE for Building and Macro series by natively adapting to expanding seasonal swings without requiring prior transformations.
-- **Damping prevents over-projection:** Damped trend models (`ets_damped`) yield lower error and narrower, more realistic prediction intervals over the 32-month holdout than persistent additive linear trends.
-- **Box-Cox vs. Log:** Additive models on Box-Cox transformed data performed competitively for Clothing, but log-additive damped models were more robust for long-horizon projections.
+- **Multiplicative seasonal states dominate seasonal verticals:** Fitting multiplicative components (`ets_auto_multiplicative` and `ets_mam`) directly to raw dollars achieves the lowest test RMSE for **Building** (`$1,502.49M`) and **Clothing** (`$956.15M`) by natively adapting to expanding seasonal swings without prior transformations.
+- **Damping helps Health and Building, not Clothing:** Damped trend models (`ets_damped`) yield the lowest ETS error for **Health** (`$1,534.49M`) and tie for #1 on **Building** (`$1,502.49M`), whereas for **Clothing** (`$2,090.64M`) trend damping underperforms undamped multiplicative smoothing.
+- **Box-Cox vs. Log:** Additive ETS on Box-Cox transformed data (`ets_boxcox_add`) achieved the lowest test RMSE for **Macro Retail** (`$2,473.80M`), while log-additive damped models provided stable mid-pack performance across verticals.
 
 ------------------------------------------------------------------------
 
@@ -936,8 +936,8 @@ tslm_accuracy |>
 
 **TSLM & COVID Intervention Interpretation:**
 
-- **Lockdown Impact Divergence:** The empirical shock of the March–May 2020 lockdown varied dramatically by sector. Discretionary physical retail (**Clothing**) experienced a catastrophic drop of approximately $-75\%$ ($p < 0.001$), while non-discretionary retail (**Health & Personal Care**) experienced negligible contraction. **Building Materials** saw a modest initial dip followed by a persistent upward level shift as consumer spending rotated toward home improvement.
-- **Piecewise Trend & Price Elasticity:** Adding the piecewise trend knot at March 2020 prevents the linear trend from over-projecting post-pandemic growth. Incorporating $\log(\text{CPI})$ demonstrates high price elasticity in defensive spending (Health & Macro Retail) but confirms that clothing spending failed to keep pace with overall inflation in the 2024–2026 test period.
+- **Lockdown Impact Divergence:** The empirical shock of the March–May 2020 lockdown varied sharply by sector. Discretionary physical retail (**Clothing**) experienced a catastrophic drop of approximately $-74.1\%$ ($p < 0.001$), whereas **Health & Personal Care** experienced a much milder $-18.6\%$ contraction ($p < 0.001$) as routine medical visits paused briefly before rebounding. **Building Materials** showed no statistically significant contraction ($-1.5\%, p = 0.836$).
+- **Piecewise Trend & Price Elasticity:** Adding the piecewise trend knot and $\log(\text{CPI})$ improved holdout accuracy for **Macro Retail** (`tslm_cpi_piecewise_covid`, RMSE `$3,030.46M`), whereas standalone `log(cpi)` (`tslm_with_cpi`) degraded 2024–2026 holdout accuracy on **Health**, **Building**, and **Clothing** relative to simpler `tslm_boxcox` or `tslm_log_trend_season` specifications.
 
 ------------------------------------------------------------------------
 
@@ -948,7 +948,7 @@ tslm_accuracy |>
 
 ### Stationarity on the Log Scale
 
-ARIMA is fitted to `log(sales_nominal)` to stabilize the growing seasonal swings before differencing, since differencing cannot fix non-constant variance (Hyndman & Athanasopoulos, 2021, Ch. 9). The diagnostics in Section 4.8 tested raw sales; the table below repeats them on the log scale used for modeling, using the training period only.
+ARIMA is fitted to `log(sales_nominal)` to stabilize the growing seasonal swings before differencing, since differencing cannot fix non-constant variance (Hyndman & Athanasopoulos, 2021, Ch. 9). The diagnostics in Section 4.7 tested raw sales; the table below repeats them on the log scale used for modeling, using the training period only.
 
 ```{r arima-stationarity}
 arima_stationarity <- train_data |>
@@ -1287,8 +1287,8 @@ comparison |>
 As established in Section 4.3, the COVID-19 pandemic induced severe structural disruptions across the retail landscape. However, the nature and direction of the disruption differed fundamentally across retail sectors:
 
 1. **Clothing & Accessories (Discretionary In-Person Retail):** Experienced an unprecedented collapse during the national lockdowns of March–May 2020. Monthly sales dropped by over 80% from pre-pandemic levels (April 2020 STL remainder $z = -10.60$).
-2. **Health & Personal Care (Defensive Non-Discretionary):** Proved completely inelastic to pandemic shutdowns. Consumers prioritized prescription medications and essential personal care, resulting in zero statistically significant deviation from long-run trend.
-3. **Building & Garden Supplies (Counter-Cyclical Expansion):** Following an immediate 1-month dip in March 2020, sales surged dramatically ($z > +3.2\sigma$) as remote work drove suburban home renovations, DIY spending, and gardening.
+2. **Health & Personal Care (Defensive Non-Discretionary):** Experienced a brief March 2020 stockpiling spike ($z = +3.04$) followed by a mild, statistically significant dip in April–May 2020 ($z = -4.26$ to $-4.40$; TSLM pulse $-18.6\%$) before rapidly resuming its long-run upward trajectory.
+3. **Building & Garden Supplies (Counter-Cyclical Expansion):** Avoided a pandemic lockdown collapse ($-1.5\%, p = 0.836$) and surged during the 2021–2023 home-improvement expansion ($z = +3.58$ in April 2021 and $z = +3.26$ in March 2021) as remote work drove suburban renovations, DIY spending, and gardening.
 
 ### Empirical Evaluation of Outlier Handling Strategies (FPP3 Ch. 13.9)
 
@@ -1335,8 +1335,8 @@ outlier_benchmark |>
 
 **Takeaways & Outlier Philosophy for Decision-Makers:**
 
-1. **Intervention Regressors Deliver Large Gains Without Data Falsification:** Strategy 2 (intervention dummy) reduces test RMSE from 1,284 down to 1,137 (an 11.5% improvement) and lowers MAE from 979 to 807 (a 17.6% improvement) simply by isolating the 3 lockdown months.
-2. **The Danger of Outlier Imputation:** Strategy 3 yields the lowest mathematical RMSE (733.4), but it achieves this by rewriting history. In an operational business setting, wiping out real historical shocks produces artificially tight prediction intervals, creating a dangerous false sense of certainty.
+1. **Intervention Regressors Deliver Large Gains Without Data Falsification:** Strategy 2 (intervention dummy) reduces test RMSE from 1,284.4 down to 1,137.5 (an 11.4% improvement) and lowers MAE from 979.2 to 807.1 (a 17.6% improvement) simply by isolating the 3 lockdown months.
+2. **The Danger of Outlier Imputation:** Strategy 3 yields the lowest mathematical RMSE (733.2), but it achieves this by rewriting history. In an operational business setting, wiping out real historical shocks produces artificially tight prediction intervals, creating a dangerous false sense of certainty.
 3. **Modeling Decision:** For operational forecasting and strategic reporting, we retain the authentic historical observations while applying **Strategy 2 (econometric intervention regressors)** within dynamic regression models to protect model parameters while preserving honest risk bounds.
 
 ------------------------------------------------------------------------
@@ -1476,13 +1476,13 @@ Based on joint consideration of cross-validation robustness, out-of-sample holdo
 2. **Clothing & Accessories: Champion = Multiplicative Exponential Smoothing (`ets_auto`)**
    - *Rationale:* `ets_auto` (`ETS(M,A,M)`) achieved the undisputed #1 lowest error across rolling cross-validation (CV RMSE $2,971.5M, CV MAE $1,338.7M, CV MAPE 11.38%, CV MASE 1.275), outperforming both pure ARIMA and multi-model ensembles. Furthermore, on the 32-month test holdout set, it delivered the lowest Test MAPE (2.89%) and tied for lowest Test RMSE ($956.2M), cutting test error by 42.6% vs. the Seasonal Naïve baseline ($956.2M vs. $1,666.8M). Multiplicative seasonal state-space smoothing naturally scales holiday spikes proportionally with underlying trend growth without requiring complex exogenous regressors.
 3. **Health & Personal Care: Champion = ARIMAX with Trading Days (`arimax_td`)**
-   - *Rationale:* Health is an inelastic, stable growth vertical. `arimax_td` completely eliminates residual autocorrelation ($p = 0.932$ on Ljung-Box), cuts rolling CV error by 45.2% ($886.3M vs. $1,616.3M baseline), and delivers trustworthy, narrow prediction intervals.
+   - *Rationale:* Health is an inelastic, stable growth vertical. `arimax_td` eliminates significant residual autocorrelation ($p = 0.147$ on Ljung-Box), cuts rolling CV error by 45.2% ($886.3M vs. $1,616.3M baseline), and delivers trustworthy, narrow prediction intervals.
 4. **Macro Retail Total (Combined): Champion = ETS + ARIMAX Ensemble (`ens_ets_arimax`)**
    - *Rationale:* While single-family `ets_auto` posted a slightly lower CV RMSE ($4,197.8M vs. $4,359.8M, a 3.8% difference), `ens_ets_arimax` outperformed ETS across CV MAE ($2,305.8M vs. $2,461.3M), CV MAPE (2.69% vs. 2.92%), and CV MASE (0.764 vs. 0.816). Crucially, on the 32-month holdout test set (2024–2026), the ensemble crushed pure ETS by 32.3% ($1,970.1M vs. $2,912.1M RMSE, nearly $1 Billion lower error; Test MAPE 1.54% vs. 2.12%), proving that blending multiplicative ETS with trading-day ARIMAX prevents post-inflation divergence and captures macro calendar variation that pure ETS misses.
 
 **Diagnostic Whiteness & Residual Properties for Champion Models:**
 
-- **Health & Personal Care (`arimax_td`):** The Portmanteau Ljung-Box test on model innovation residuals yields $Q^* = 14.2$ with $p = 0.932$, confirming that residuals are indistinguishable from white noise with zero remaining serial correlation.
+- **Health & Personal Care (`arimax_td`):** The Portmanteau Ljung-Box test on model innovation residuals yields $Q^* = 25.4$ ($\text{df} = 19$, $p = 0.147 > 0.05$), failing to reject the null hypothesis of white noise and confirming no remaining serial correlation.
 - **Building Supplies (`ens_ets_arima_tslm`):** Individual constituent diagnostics confirmed that both ARIMA and ETS captured the complex structural shifts of 2020–2022. Ensembling uncorrelated error paths across three independent model formulations dampens idiosyncratic residual variance.
 - **Clothing & Accessories (`ets_auto`):** Diagnostic checking of multiplicative innovation residuals confirmed that relative seasonal scaling effectively stabilizes variance across violent December holiday volume swings.
 - **Macro Retail Composite (`ens_ets_arimax`):** Combining multiplicative ETS with log-ARIMAX trading-day regression successfully whitens residuals across holiday surges and removes day-of-week calendar noise.
@@ -1766,7 +1766,7 @@ annual_projections |>
 1. **Top-Line Dollar Growth Masks Stagnant Unit Volume:** Although nominal dollar sales continue setting new records, real CPI-deflated volume has plateaued across all three retail verticals since late 2021. Retail executives should not mistake top-line growth for real organic expansion. Strategies must prioritize margin preservation and inventory turn velocity over volume growth.
 2. **Defensive vs. Discretionary Capital Allocation:** Health & Personal Care is virtually immune to macroeconomic downturns and pandemic shocks, making it an ideal cash-flow stabilizer. Clothing & Accessories is highly cyclical and vulnerable to consumer purchasing power shifts. Building Supplies demands disciplined inventory management synchronized with mortgage rates and housing starts.
 3. **Calendar Effect Sensitivity ($400M–$800M Monthly Swing):** Trading-day composition (the number of Mondays through Sundays in a given month) drives hundreds of millions of dollars in monthly sales variation. Retail planning systems that fail to adjust for trading days risk misinterpreting calendar artifacts as true demand inflections.
-4. **Ensemble Modeling as Risk Mitigation:** Across all verticals, combining complementary model families (ETS + ARIMAX) consistently outperformed single algorithms in rolling cross-validation. Ensembling eliminates the idiosyncratic failure modes of individual models, providing executive decision-makers with the most dependable forecasting framework.
+4. **Tailored Champion Selection & Ensemble Risk Mitigation:** No single algorithm dominates every sector. Combining complementary model families (ETS + ARIMAX or 3-way ensembles) minimized variance for Building Supplies and Macro Retail, while Multiplicative ETS (`ETS(M,A,M)`) excelled on Clothing's proportional holiday swings and ARIMAX with trading days led Health & Personal Care.
 
 ------------------------------------------------------------------------
 
@@ -1792,12 +1792,12 @@ To enhance explanatory power and evaluate dynamic regressions, the following FRE
 
 # Scholarly & Data References (APA 7)
 
-### Academic & Methodological Literature
+## Academic & Methodological Literature
 - **Fildes, R., Ma, S., & Kolassa, S. (2022).** Retail forecasting: Research and practice. *International Journal of Forecasting*, 38(4), 1283–1318. <https://doi.org/10.1016/j.ijforecast.2019.06.004>
 - **Hyndman, R. J., & Athanasopoulos, G. (2021).** *Forecasting: Principles and practice* (3rd ed.). OTexts: Melbourne, Australia. <https://otexts.com/fpp3/>
 - **Makridakis, S., Spiliotis, E., & Assimakopoulos, V. (2022).** M5 accuracy competition: Results, findings, and conclusions. *International Journal of Forecasting*, 38(4), 1346–1364. <https://doi.org/10.1016/j.ijforecast.2021.11.013>
 
-### Primary Data Sources & Methodology
+## Primary Data Sources & Methodology
 - **U.S. Bureau of Labor Statistics. (2026).** *Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/CPIAUCNS>
 - **U.S. Census Bureau. (2026a).** *Monthly Retail Trade Survey (MRTS): Methodology and Revision Policy*. U.S. Department of Commerce. <https://www.census.gov/retail/mrts/how_surveys_are_collected.html>
 - **U.S. Census Bureau. (2026b).** *Retail Sales: Building Material and Garden Equipment and Supplies Dealers [MRTSSM444USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM444USN>

@@ -116,7 +116,7 @@ format_report_table <- function(df,
     )
 
   if (!is.null(currency_cols)) {
-    tbl <- tbl |> fmt_currency(columns = all_of(currency_cols), decimals = 0, suffixing = TRUE)
+    tbl <- tbl |> fmt_currency(columns = all_of(currency_cols), decimals = 0, pattern = "{x}M")
   }
   if (!is.null(pct_cols)) {
     tbl <- tbl |> fmt_percent(columns = all_of(pct_cols), decimals = 1)
@@ -504,7 +504,7 @@ stl_outliers |>
   ungroup() |>
   format_report_table(
     title = "Top Extreme Remainder Outliers per Vertical (|z-score| > 3)",
-    subtitle = "Showing up to the 3 largest STL remainder shocks flagged in each retail series",
+    subtitle = "Showing up to the 3 largest STL remainder shocks flagged in each retail series (Millions USD)",
     digits = 2,
     currency_cols = c("Actual Sales", "STL Remainder")
   )

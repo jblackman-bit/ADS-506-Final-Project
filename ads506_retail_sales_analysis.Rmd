@@ -621,7 +621,7 @@ diff_summary <- ns_tbl |>
     vertical,
     `Seasonal Diff (D)` = paste0("D = ", nsdiffs),
     `First Diff (d)`    = paste0("d = ", ndiffs),
-    `KPSS Stat (p-val)` = paste0(round(kpss_stat, 3), " (p = ", round(kpss_pvalue, 3), ")"),
+    `KPSS Stat (p-val)` = paste0(sprintf("%.2f", kpss_stat), " (p = ", round(kpss_pvalue, 2), ")"),
     `Stationarity Conclusion` = case_when(
       kpss_pvalue < 0.05 & ndiffs >= 1 ~ "Requires d=1 after D=1 (Persistent upward trend)",
       TRUE                             ~ "Stationary after seasonal differencing (D=1, d=0)"
@@ -672,7 +672,7 @@ kpss_d1_d12 <- health_diff_progression |> features(d1_d12, unitroot_kpss)
 tibble(
   `Transformation / Differencing Stage` = c("Raw Series [d=0, D=0]", "Seasonal Diff Only [d=0, D=1, m=12]", "Both Diffs [d=1, D=1, m=12]"),
   `Differencing Operator`               = c("Y_t", "∇_12 Y_t", "∇ ∇_12 Y_t"),
-  `KPSS Statistic`                      = c(round(kpss_raw$kpss_stat, 4), round(kpss_d12$kpss_stat, 4), round(kpss_d1_d12$kpss_stat, 4)),
+  `KPSS Statistic`                      = c(round(kpss_raw$kpss_stat, 2), round(kpss_d12$kpss_stat, 2), round(kpss_d1_d12$kpss_stat, 2)),
   `KPSS p-value`                        = c(kpss_raw$kpss_pvalue, kpss_d12$kpss_pvalue, kpss_d1_d12$kpss_pvalue),
   `Stationarity Conclusion`             = c("Non-Stationary (p < 0.05)", "Non-Stationary (Trend persists)", "Stationary (Fail to reject H0, p >= 0.10)")
 ) |>

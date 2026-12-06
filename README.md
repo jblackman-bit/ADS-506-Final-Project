@@ -102,8 +102,8 @@ Based on our team agreements and the project tracking matrix, the workflow is pa
 | **9. Rolling-Origin Cross-Validation (TSCV)** | `ads506_retail_sales_analysis.Rmd` (Sec 5.7) | Rolling-origin cross-validation (`stretch_tsibble()`), horizon error progression, champion model selection | **Jordan** | Completed |
 | **10. Production 2026–2028 Forecasts** | `ads506_retail_sales_analysis.Rmd` (Sec 5.7) | Refit on full 1992–2026 dataset, 24-month horizon projection with 80% & 95% PIs, annual volume table | **Jordan** | Completed |
 | **11. Interactive Shiny Dashboard** | `app.R` & `about.md` | `shiny`, `bslib`, `fpp3`, `gt`, `DT`, live deployed app ([shinyapps.io](https://jordanblackman.shinyapps.io/ads506-retail-forecasting-app/)) | **Jordan** | Completed |
-| **12. Executive Data Story (Deliverable 1)** | `ADS 506 - Group 8 - Presentation.pdf` & Video | 8–10 minute executive presentation (Context-Conflict-Resolution), non-technical visuals | **All** | Completed |
-| **13. Technical Written Report (Deliverable 2)** | Final PDF / Word Document | Formal paper in APA 7 format | **All** | Upcoming (Mod 7) |
+| **12. Executive Data Story (Deliverable 1)** | `ADS 506 - Group 8 - Presentation.pdf` | Executive presentation deck (Context-Conflict-Resolution), non-technical visuals | **All** | Completed |
+| **13. Technical Written Report (Deliverable 2)** | `ADS 506 - Group 8 - Final Report.pdf` | Formal technical report in APA 7 format | **All** | Completed |
 
 ------------------------------------------------------------------------
 
@@ -117,6 +117,7 @@ ADS-506-Final-Project/
 ├── app.R                                  # Interactive Shiny Dashboard application
 ├── about.md                               # Methodology, citations & evaluation notes rendered in Shiny About tab
 ├── ADS 506 - Group 8 - Presentation.pdf   # Executive Data Story presentation deck (Deliverable 1)
+├── ADS 506 - Group 8 - Final Report.pdf   # Final Written Technical Report in APA 7 format (Deliverable 2)
 ├── data/
 │   └── retail_data_clean.csv              # Processed tidy dataset (All verticals + Macro + CPI)
 └── .gitignore                             # Standard R & RStudio ignore rules
@@ -131,7 +132,7 @@ ADS-506-Final-Project/
 Make sure R (\>= 4.2) and the required packages are installed:
 
 ``` r
-install.packages(c("tidyverse", "fpp3", "urca", "gt", "scales", "zoo", "patchwork", "markdown", "DT", "shiny", "bslib"))
+install.packages(c("tidyverse", "fpp3", "urca", "gt", "scales", "zoo", "slider", "patchwork", "markdown", "DT", "shiny", "bslib"))
 ```
 
 ### 1. Running the Master Analysis
@@ -196,19 +197,14 @@ To evaluate candidate models across economic regimes without survivorship bias, 
 
 1. **Top-Line Dollar Growth Masks Stagnant Unit Volume:** Although nominal dollar sales reach all-time records, real CPI-deflated volume has remained plateaued across all three retail verticals since late 2021. Retail executives should not mistake inflation-driven top-line growth for organic unit demand expansion.
 2. **Calendar Effect Sensitivity ($400M–$800M Monthly Swing):** Trading-day composition (the number of Mondays through Sundays in a given month) drives hundreds of millions of dollars in monthly sales variation. Adjusting for trading days cuts cross-validation error by up to 45% in Health & Personal Care and removes artificial trend artifacts.
-3. **Outlier Treatment (FPP3 Ch. 13.9):** In Clothing retail, the -80% April 2020 lockdown shock severely degrades naive ARIMA models. Modeling COVID via intervention indicator dummies preserves historical variance while preventing pandemic distortions from biasing future forecast trajectories.
+3. **Outlier Treatment (FPP3 Ch. 13.9):** In Clothing retail, the -74.1% COVID-19 lockdown shock severely degrades naive ARIMA models. Retaining structural outliers while modeling COVID via intervention indicator dummies preserves historical variance and realistic prediction intervals while preventing pandemic distortions from biasing future forecast trajectories.
 4. **Ensemble Risk Mitigation:** Multi-family model averaging (combining multiplicative ETS with log-ARIMAX) consistently delivers the lowest variance and highest stability across changing macroeconomic environments, proving the classic M-competition principle.
 
 ------------------------------------------------------------------------
 
-## 📚 Scholarly & Data References (APA 7)
+## 📚 Primary Data Sources & Methodology (APA 7)
 
-### Academic & Methodological Literature
-* **Fildes, R., Ma, S., & Kolassa, S. (2022).** Retail forecasting: Research and practice. *International Journal of Forecasting*, 38(4), 1283–1318. <https://doi.org/10.1016/j.ijforecast.2019.06.004>
-* **Hyndman, R. J., & Athanasopoulos, G. (2021).** *Forecasting: Principles and practice* (3rd ed.). OTexts: Melbourne, Australia. <https://otexts.com/fpp3/>
-* **Makridakis, S., Spiliotis, E., & Assimakopoulos, V. (2022).** M5 accuracy competition: Results, findings, and conclusions. *International Journal of Forecasting*, 38(4), 1346–1364. <https://doi.org/10.1016/j.ijforecast.2021.11.013>
-
-### Primary Data Sources & Methodology
+*(See Scholarly Literature & Theoretical Foundations above for academic citations.)*
 * **U.S. Bureau of Labor Statistics. (2026).** *Consumer Price Index for All Urban Consumers: All Items in U.S. City Average [CPIAUCNS]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/CPIAUCNS>
 * **U.S. Census Bureau. (2026a).** *Monthly Retail Trade Survey (MRTS): Methodology and Revision Policy*. U.S. Department of Commerce. <https://www.census.gov/retail/mrts/how_surveys_are_collected.html>
 * **U.S. Census Bureau. (2026b).** *Retail Sales: Building Material and Garden Equipment and Supplies Dealers [MRTSSM444USN]*. Retrieved from FRED, Federal Reserve Bank of St. Louis: <https://fred.stlouisfed.org/series/MRTSSM444USN>
@@ -219,5 +215,9 @@ To evaluate candidate models across economic regimes without survivorship bias, 
 
 ## 🤖 AI Attribution & Disclosure
 
-In accordance with University of San Diego ADS-506 academic integrity guidelines, generative AI coding and writing assistants were utilized during this project to assist with R code refactoring, `tidyverts` pipeline debugging, `gt`/`ggplot2` visualization formatting, Shiny UI scaffolding, and documentation editing. All econometric modeling decisions, cross-validation designs, statistical interpretations, and final empirical conclusions were directed, executed, and validated by Group 8 (Mia Arnold, Jordan Blackman, and Ramin Fazli).
+In accordance with University of San Diego ADS-506 academic integrity guidelines, generative AI supported R code refactoring, `tidyverts` pipeline debugging, `gt`/`ggplot2` visualization formatting, Shiny UI scaffolding, and prose/documentation editing. All econometric modeling decisions, cross-validation designs, statistical interpretations, and final empirical conclusions were independently reviewed, modified, and verified against the R Markdown outputs by Group 8:
+
+* **Jordan Blackman:** Gemini 3.8 Flash (High) & Gemini 4 Hydrogen (High) (Google) via Antigravity IDE.
+* **Mia Arnold:** Gemini 4 Hydrogen (High) (Google) via Gemini.
+* **Ramin Fazli:** Claude Opus 5.5 (Anthropic) via the Claude app (claude.ai).
 
